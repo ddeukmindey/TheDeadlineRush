@@ -1,0 +1,19 @@
+{
+    "name": "DeadlineRush.World",
+    "rootNamespace": "DeadlineRush.World",
+    "references": [
+        "DeadlineRush.Core",
+        "DeadlineRush.Systems",
+        "DeadlineRush.UI",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

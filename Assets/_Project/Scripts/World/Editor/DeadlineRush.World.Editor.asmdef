@@ -1,0 +1,25 @@
+{
+    "name": "DeadlineRush.World.Editor",
+    "rootNamespace": "DeadlineRush.World.Editor",
+    "references": [
+        "DeadlineRush.Core",
+        "DeadlineRush.Systems",
+        "DeadlineRush.UI",
+        "DeadlineRush.World",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
