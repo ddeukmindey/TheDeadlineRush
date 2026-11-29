@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5960174819389657360
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6853356998176722523}
+  - component: {fileID: 8632189698373818227}
+  - component: {fileID: 2479104269074218547}
+  - component: {fileID: 947196251051713312}
+  - component: {fileID: 5916850981287325640}
+  - component: {fileID: 5035715959815672451}
+  m_Layer: 0
+  m_Name: PRE_WorldManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6853356998176722523
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5960174819389657360}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8632189698373818227
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5960174819389657360}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd4713e326f854f4ab373a06a7cd7700, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeadlineRush.World::DeadlineRush.World.AreaManager
+  areaZones: []
+  transitionCooldownSeconds: 0.35
+--- !u!114 &2479104269074218547
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5960174819389657360}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3c892c570c22ca42aa63481501392f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeadlineRush.World::DeadlineRush.World.WorldAnomalyController
+  dormAnomalyProp: {fileID: 0}
+  dormAnomalyShiftOffset: {x: 1.1, y: 0.45, z: 0}
+  dormAnomalyShiftRotationZ: 18
+  e01InspectPoint: {fileID: 0}
+  phoneAlertIndicator: {fileID: 0}
+  hallwayDoorTransform: {fileID: 0}
+  hallwayShadowFigure: {fileID: 0}
+  shadowBaseLocalOffset: {x: 0, y: 0, z: 0}
+  dormComputerGlow: {fileID: 0}
+  labComputerGlow: {fileID: 0}
+  libraryPasscodeSparkle: {fileID: 0}
+--- !u!114 &947196251051713312
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5960174819389657360}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb9902fa907420747a425ad688415bba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeadlineRush.World::DeadlineRush.World.WorldBootstrap
+  autoStartNewRunIfNoMainMenu: 1
+--- !u!114 &5916850981287325640
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5960174819389657360}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8d7116570e6a5b4e828722ce0521c89, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeadlineRush.Systems::DeadlineRush.Systems.EventDirector
+  allEvents: []
+--- !u!114 &5035715959815672451
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5960174819389657360}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6217e583df7e6764ca42dd040dfa0378, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeadlineRush.Systems::DeadlineRush.Systems.ActionSystem
