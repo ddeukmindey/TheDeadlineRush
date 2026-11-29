@@ -69,30 +69,28 @@ namespace DeadlineRush.UI
         {
             if (!IsOpen) return;
 
-            // Đọc phím số bàn phím (Alpha0..Alpha9 hoặc Keypad0..Keypad9)
-            for (int i = 0; i <= 9; i++)
+            // Đọc phím số bàn phím (Digit0..Digit9 hoặc Numpad0..Numpad9)
+            if (UIInputHelper.TryGetPressedDigit(out int digit))
             {
-                if (Input.GetKeyDown(KeyCode.Alpha0 + i) || Input.GetKeyDown(KeyCode.Keypad0 + i))
-                {
-                    AddDigit(i.ToString());
-                }
+                AddDigit(digit.ToString());
             }
 
             // Phím xóa
-            if (Input.GetKeyDown(KeyCode.Backspace))
+            if (UIInputHelper.IsBackspacePressed())
             {
                 Backspace();
             }
 
             // Phím Enter xác nhận
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            if (UIInputHelper.IsSubmitPressed())
             {
                 SubmitPasscode();
             }
 
             // Phím Esc thoát
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (UIInputHelper.IsCancelPressed())
             {
+                UIInputHelper.ConsumeCancelThisFrame();
                 CloseKeypad();
             }
         }

@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using TMPro;
 using DeadlineRush.Core;
@@ -62,14 +63,26 @@ namespace DeadlineRush.UI
 
         private void Update()
         {
-            // Phím tắt mở/đóng Ký ức: phím M
-            if (Input.GetKeyDown(KeyCode.M))
+            // Phím tắt mở/đóng Ký ức: phím M (chỉ cho mở khi không bị Modal khác hoặc PauseMenu chặn)
+            if (UIInputHelper.IsKeyPressed(Key.M))
             {
-                ToggleMemory();
+                if (IsOpen)
+                {
+                    CloseMemory();
+                    return;
+                }
+
+                bool pauseOpen = PauseMenuUI.Instance != null && PauseMenuUI.Instance.IsOpen;
+                if (!pauseOpen && !UIInputHelper.IsAnyGameplayModalOpen())
+                {
+                    OpenMemory();
+                }
+                return;
             }
 
-            if (IsOpen && Input.GetKeyDown(KeyCode.Escape))
+            if (IsOpen && UIInputHelper.IsCancelPressed())
             {
+                UIInputHelper.ConsumeCancelThisFrame();
                 CloseMemory();
             }
         }

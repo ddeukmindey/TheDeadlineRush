@@ -63,15 +63,16 @@ namespace DeadlineRush.UI
             if (!IsOpen) return;
 
             // Bấm E hoặc Enter để xác nhận
-            if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            if (UIInputHelper.IsConfirmPressed())
             {
                 Confirm();
                 return;
             }
 
             // Bấm Esc để hủy
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (UIInputHelper.IsCancelPressed())
             {
+                UIInputHelper.ConsumeCancelThisFrame();
                 Cancel();
                 return;
             }

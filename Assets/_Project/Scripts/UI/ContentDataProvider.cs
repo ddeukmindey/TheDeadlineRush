@@ -58,20 +58,53 @@ namespace DeadlineRush.UI
             _isLoaded = true;
         }
 
+        /// <summary>
+        /// Đọc nội dung tệp dữ liệu: ưu tiên Assets/_Project/Data (Editor/Tests),
+        /// sau đó StreamingAssets/Data và fallback sang Resources/Data (cho bản Build đa nền tảng).
+        /// </summary>
+        private static bool TryReadDataText(string subFolder, string fileNameWithoutExt, string extension, out string content)
+        {
+            string fileName = fileNameWithoutExt + extension;
+            string editorPath = Path.Combine(BaseDataPath, subFolder, fileName);
+            if (File.Exists(editorPath))
+            {
+                content = File.ReadAllText(editorPath, Encoding.UTF8);
+                return true;
+            }
+
+            if (!string.IsNullOrEmpty(Application.streamingAssetsPath))
+            {
+                string streamingPath = Path.Combine(Application.streamingAssetsPath, "Data", subFolder, fileName);
+                if (File.Exists(streamingPath))
+                {
+                    content = File.ReadAllText(streamingPath, Encoding.UTF8);
+                    return true;
+                }
+            }
+
+            TextAsset resourceAsset = Resources.Load<TextAsset>($"Data/{subFolder}/{fileNameWithoutExt}");
+            if (resourceAsset != null)
+            {
+                content = resourceAsset.text;
+                return true;
+            }
+
+            Debug.LogWarning($"[ContentDataProvider] Data file not found at '{editorPath}' or Resources/Data/{subFolder}/{fileNameWithoutExt}.");
+            content = null;
+            return false;
+        }
+
         // ─── Clues ────────────────────────────────────────────────────────
         private static void LoadClues()
         {
             _cluesById.Clear();
-            string path = Path.Combine(BaseDataPath, "Clues", "clues.json");
-            if (!File.Exists(path))
+            if (!TryReadDataText("Clues", "clues", ".json", out string json))
             {
-                Debug.LogWarning($"[ContentDataProvider] Clues file not found at: {path}");
                 return;
             }
 
             try
             {
-                string json = File.ReadAllText(path, Encoding.UTF8);
                 ClueCollection col = JsonUtility.FromJson<ClueCollection>(json);
                 if (col != null && col.clues != null)
                 {
@@ -108,16 +141,13 @@ namespace DeadlineRush.UI
         private static void LoadAttempts()
         {
             _attemptsByNumber.Clear();
-            string path = Path.Combine(BaseDataPath, "Attempts", "attempts.json");
-            if (!File.Exists(path))
+            if (!TryReadDataText("Attempts", "attempts", ".json", out string json))
             {
-                Debug.LogWarning($"[ContentDataProvider] Attempts file not found at: {path}");
                 return;
             }
 
             try
             {
-                string json = File.ReadAllText(path, Encoding.UTF8);
                 AttemptCollection col = JsonUtility.FromJson<AttemptCollection>(json);
                 if (col != null && col.attempts != null)
                 {
@@ -150,16 +180,13 @@ namespace DeadlineRush.UI
         private static void LoadEndings()
         {
             _endingsByType.Clear();
-            string path = Path.Combine(BaseDataPath, "Endings", "endings.json");
-            if (!File.Exists(path))
+            if (!TryReadDataText("Endings", "endings", ".json", out string json))
             {
-                Debug.LogWarning($"[ContentDataProvider] Endings file not found at: {path}");
                 return;
             }
 
             try
             {
-                string json = File.ReadAllText(path, Encoding.UTF8);
                 EndingCollection col = JsonUtility.FromJson<EndingCollection>(json);
                 if (col != null && col.endings != null)
                 {
@@ -195,16 +222,13 @@ namespace DeadlineRush.UI
         private static void LoadDialogues()
         {
             _dialogues.Clear();
-            string path = Path.Combine(BaseDataPath, "Dialogue", "dialogues.csv");
-            if (!File.Exists(path))
+            if (!TryReadDataText("Dialogue", "dialogues", ".csv", out string csv))
             {
-                Debug.LogWarning($"[ContentDataProvider] dialogues.csv not found at: {path}");
                 return;
             }
 
             try
             {
-                string csv = File.ReadAllText(path, Encoding.UTF8);
                 var rows = ParseCsv(csv);
 
                 // Dòng đầu tiên là header, duyệt từ index 1

@@ -76,20 +76,20 @@ namespace DeadlineRush.UI
                 int choiceCount = CurrentDialogue.choices.Count;
 
                 // Điều hướng lên: W hoặc UpArrow
-                if (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow))
+                if (UIInputHelper.IsUpPressed())
                 {
                     SelectedChoiceIndex = (SelectedChoiceIndex - 1 + choiceCount) % choiceCount;
                     UpdateChoiceVisuals();
                 }
                 // Điều hướng xuống: S hoặc DownArrow
-                else if (Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.DownArrow))
+                else if (UIInputHelper.IsDownPressed())
                 {
                     SelectedChoiceIndex = (SelectedChoiceIndex + 1) % choiceCount;
                     UpdateChoiceVisuals();
                 }
 
                 // Xác nhận: E hoặc Enter hoặc KeypadEnter
-                if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+                if (UIInputHelper.IsConfirmPressed())
                 {
                     ConfirmSelection(SelectedChoiceIndex);
                     return;
@@ -98,7 +98,7 @@ namespace DeadlineRush.UI
             else
             {
                 // Không có lựa chọn: bấm E, Enter hoặc Space để đóng
-                if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space))
+                if (UIInputHelper.IsConfirmPressed(includeSpace: true))
                 {
                     CloseDialogue();
                     return;
@@ -107,8 +107,9 @@ namespace DeadlineRush.UI
 
             // Quy tắc bắt buộc: Chống né lựa chọn
             // Khi isMandatory == true, khóa phím Esc hoàn toàn!
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (UIInputHelper.IsCancelPressed())
             {
+                UIInputHelper.ConsumeCancelThisFrame();
                 if (IsMandatory)
                 {
                     Debug.Log("[DialogueRunner] Esc key is blocked during mandatory dialogue choice.");
