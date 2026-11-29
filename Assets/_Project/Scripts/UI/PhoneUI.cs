@@ -70,27 +70,28 @@ namespace DeadlineRush.UI
             if (!IsOpen) return;
 
             // Xử lý điều hướng W/S, Up/Down
-            if (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow))
+            if (UIInputHelper.IsUpPressed())
             {
                 SelectedOptionIndex = (SelectedOptionIndex - 1 + _options.Count) % _options.Count;
                 UpdateOptionVisuals();
             }
-            else if (Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.DownArrow))
+            else if (UIInputHelper.IsDownPressed())
             {
                 SelectedOptionIndex = (SelectedOptionIndex + 1) % _options.Count;
                 UpdateOptionVisuals();
             }
 
             // Xác nhận lựa chọn
-            if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            if (UIInputHelper.IsConfirmPressed())
             {
                 SelectOption(SelectedOptionIndex);
                 return;
             }
 
             // Quy tắc chống né lựa chọn: Esc bị khóa hoàn toàn trong E02
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (UIInputHelper.IsCancelPressed())
             {
+                UIInputHelper.ConsumeCancelThisFrame();
                 Debug.Log("[PhoneUI] Cannot close Phone during mandatory mystery message (E02). You must choose!");
             }
         }

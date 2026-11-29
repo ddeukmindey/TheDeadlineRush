@@ -196,14 +196,12 @@ namespace DeadlineRush.UI
         private void Update()
         {
             // Bấm Esc để bật/tắt pause menu (nếu không có modal bắt buộc nào đang mở)
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (UIInputHelper.IsCancelPressed())
             {
-                // Kiểm tra xem Dialogue hay Phone hay Computer có đang chặn không
-                if (DialogueRunner.Instance != null && DialogueRunner.Instance.IsOpen) return;
-                if (PhoneUI.Instance != null && PhoneUI.Instance.IsOpen) return;
-                if (ComputerUI.Instance != null && ComputerUI.Instance.IsInFinalChoice) return;
-                if (ActionConfirmModal.Instance != null && ActionConfirmModal.Instance.IsOpen) return;
-                if (PasscodeKeypadUI.Instance != null && PasscodeKeypadUI.Instance.IsOpen) return;
+                if (UIInputHelper.WasCancelConsumedThisFrame()) return;
+                if (UIInputHelper.IsAnyGameplayModalOpen()) return;
+                if (EndingUI.Instance != null && EndingUI.Instance.IsOpen) return;
+                if (GameManager.Instance != null && GameManager.Instance.CurrentGameState != GameState.Playing) return;
 
                 Toggle();
             }

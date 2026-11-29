@@ -4,6 +4,7 @@
     "references": [
         "DeadlineRush.Core",
         "DeadlineRush.Systems",
+        "Unity.InputSystem",
         "Unity.TextMeshPro",
         "UnityEngine.UI"
     ],

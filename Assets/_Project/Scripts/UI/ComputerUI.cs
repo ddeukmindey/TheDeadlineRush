@@ -89,8 +89,9 @@ namespace DeadlineRush.UI
             if (!IsOpen) return;
 
             // Nếu đang trong cửa sổ lựa chọn cuối bắt buộc thì khóa phím Esc
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (UIInputHelper.IsCancelPressed())
             {
+                UIInputHelper.ConsumeCancelThisFrame();
                 if (IsInFinalChoice)
                 {
                     Debug.Log("[ComputerUI] Cannot close Computer during final choice (23:50-23:59)!");
