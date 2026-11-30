@@ -722,7 +722,6 @@ namespace DeadlineRush.World.Editor
             var hudPanel = CreateUIPanel(canvasObj.transform, "HUD_Panel", new Vector2(0, 1), new Vector2(0, 1), new Vector2(15, -15), new Vector2(360, 150), new Color(0, 0, 0, 0.55f));
             var hud = canvasObj.AddComponent<HUDController>();
             var clockTxt = CreateUIText(hudPanel.transform, "ClockText", "18:00", new Vector2(10, -10), new Vector2(140, 32), 24);
-            var phaseTxt = CreateUIText(hudPanel.transform, "PhaseText", "Khởi đầu", new Vector2(150, -14), new Vector2(200, 26), 14);
             var progTxt = CreateUIText(hudPanel.transform, "ProgressText", "Tiến độ: 0%", new Vector2(10, -48), new Vector2(340, 24), 16);
             var engTxt = CreateUIText(hudPanel.transform, "EnergyText", "Energy: 100/100", new Vector2(10, -76), new Vector2(340, 24), 16);
             var strTxt = CreateUIText(hudPanel.transform, "StressText", "Stress: 10/100", new Vector2(10, -104), new Vector2(340, 24), 16);
@@ -732,7 +731,6 @@ namespace DeadlineRush.World.Editor
             var toastTxt = CreateUIText(toastObj.transform, "ToastText", "", new Vector2(15, -10), new Vector2(530, 30), 16);
 
             SetPrivateField(hud, "clockText", clockTxt);
-            SetPrivateField(hud, "phaseText", phaseTxt);
             SetPrivateField(hud, "progressText", progTxt);
             SetPrivateField(hud, "energyText", engTxt);
             SetPrivateField(hud, "stressText", strTxt);

@@ -22,7 +22,6 @@ namespace DeadlineRush.UI
 
         [Header("Time & Clock")]
         [SerializeField] private TextMeshProUGUI clockText;
-        [SerializeField] private TextMeshProUGUI phaseText;
 
         [Header("Project Progress")]
         [SerializeField] private Slider progressSlider;
@@ -115,23 +114,6 @@ namespace DeadlineRush.UI
                 {
                     clockText.color = ColorNormalTime;
                 }
-            }
-
-            if (phaseText != null)
-            {
-                phaseText.text = GetPhaseDisplayName(phase);
-            }
-        }
-
-        private string GetPhaseDisplayName(WorldPhase phase)
-        {
-            switch (phase)
-            {
-                case WorldPhase.Phase1_18_20: return "Khởi đầu (18:00 - 20:00)";
-                case WorldPhase.Phase2_20_22: return "Nghi ngờ (20:00 - 22:00)";
-                case WorldPhase.Phase3_22_23: return "Cao trào kinh dị (22:00 - 23:00)";
-                case WorldPhase.Phase4_23_24: return "Lựa chọn cuối (23:00 - 23:59)";
-                default: return string.Empty;
             }
         }
 
