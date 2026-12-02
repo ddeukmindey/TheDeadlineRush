@@ -1,10 +1,14 @@
 ﻿<Solution>
+  <Project Path="Assembly-CSharp-Editor.csproj" />
   <Project Path="DeadlineRush.Systems.csproj" />
   <Project Path="DeadlineRush.Atmosphere.csproj" />
   <Project Path="DeadlineRush.UI.csproj" />
+  <Project Path="DeadlineRush.World.csproj" />
   <Project Path="DeadlineRush.Core.csproj" />
+  <Project Path="DeadlineRush.Tests.EditMode.Validation.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
   <Project Path="DeadlineRush.Atmosphere.Editor.csproj" />
+  <Project Path="DeadlineRush.Tests.PlayMode.csproj" />
   <Project Path="DeadlineRush.Tests.EditMode.csproj" />
-  <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="DeadlineRush.World.Editor.csproj" />
 </Solution>

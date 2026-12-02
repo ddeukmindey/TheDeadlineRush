@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.U2D.Sprites;
 using UnityEngine;
@@ -71,6 +72,7 @@ namespace DeadlineRush.Atmosphere.Editor
             var dataProvider = factory.GetSpriteEditorDataProviderFromObject(importer);
             dataProvider.InitSpriteEditorDataProvider();
 
+            var existing = dataProvider.GetSpriteRects().ToDictionary(sprite => sprite.name);
             var rects = new System.Collections.Generic.List<SpriteRect>();
             int cols = w / cellW;
             int rows = h / cellH;
@@ -78,19 +80,22 @@ namespace DeadlineRush.Atmosphere.Editor
             {
                 for (int col = 0; col < cols; col++)
                 {
-                    // PNG origin is top-left in importer rects? Unity rect y is bottom-up.
+                    // PNG rows run top-down and Unity sprite coordinates run bottom-up.
                     int yFromBottom = (rows - 1 - row) * cellH;
+                    string name = $"{Path.GetFileNameWithoutExtension(importer.assetPath)}_{row}_{col}";
                     rects.Add(new SpriteRect
                     {
-                        name = $"{Path.GetFileNameWithoutExtension(importer.assetPath)}_{row}_{col}",
+                        name = name,
                         rect = new Rect(col * cellW, yFromBottom, cellW, cellH),
                         alignment = SpriteAlignment.BottomCenter,
                         pivot = new Vector2(0.5f, 0f),
-                        spriteID = GUID.Generate()
+                        spriteID = existing.TryGetValue(name, out var previous) ? previous.spriteID : GUID.Generate()
                     });
                 }
             }
             dataProvider.SetSpriteRects(rects.ToArray());
+            var nameIds = dataProvider.GetDataProvider<ISpriteNameFileIdDataProvider>();
+            nameIds?.SetNameFileIdPairs(rects.Select(sprite => new SpriteNameFileIdPair(sprite.name, sprite.spriteID)));
             dataProvider.Apply();
         }
 

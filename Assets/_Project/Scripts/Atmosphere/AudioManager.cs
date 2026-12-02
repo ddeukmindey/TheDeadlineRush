@@ -39,6 +39,7 @@ namespace DeadlineRush.Atmosphere
 
         bool _aIsPrimary = true;
         float _crossfade;
+        float _outgoingGain = 1f;
         float _crossfadeDuration = 1.6f;
         bool _crossfading;
         WorldPhase _currentPhase = WorldPhase.Phase1_18_20;
@@ -65,11 +66,14 @@ namespace DeadlineRush.Atmosphere
             _sfx = CreateSource("SFX", loop: false);
 
             PullVolumes();
+            ApplyBusVolumes();
         }
 
         void OnEnable()
         {
+            if (Instance != this) return;
             EventBus.OnTimeChanged += HandleTimeChanged;
+            EventBus.OnStatsChanged += HandleStatsChanged;
             EventBus.OnAreaChanged += HandleAreaChanged;
             EventBus.OnAttemptOpened += HandleAttemptOpened;
             EventBus.OnGameEventTriggered += HandleGameEvent;
@@ -79,6 +83,7 @@ namespace DeadlineRush.Atmosphere
         void OnDisable()
         {
             EventBus.OnTimeChanged -= HandleTimeChanged;
+            EventBus.OnStatsChanged -= HandleStatsChanged;
             EventBus.OnAreaChanged -= HandleAreaChanged;
             EventBus.OnAttemptOpened -= HandleAttemptOpened;
             EventBus.OnGameEventTriggered -= HandleGameEvent;
@@ -87,11 +92,12 @@ namespace DeadlineRush.Atmosphere
 
         void Start()
         {
-            PlayClip(_ambience, dormAmbience, _sfxVol * 0.35f);
+            UpdateAmbience(GameManager.Instance?.CurrentRun?.currentArea ?? AreaId.Dorm);
             var phase = GameManager.Instance != null && GameManager.Instance.CurrentRun != null
                 ? GameConfig.GetPhase(GameManager.Instance.CurrentRun.minute)
                 : WorldPhase.Phase1_18_20;
             CrossfadeToPhase(phase, 0.05f);
+            ApplyStressLayers(GameManager.Instance?.CurrentRun?.stress ?? 10);
         }
 
         void Update()
@@ -101,6 +107,11 @@ namespace DeadlineRush.Atmosphere
             ApplyBusVolumes();
             if (_volumeSettingsDirty && Time.unscaledTime >= _saveSettingsAt)
                 SaveVolumes();
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
         }
 
         void OnApplicationPause(bool paused)
@@ -175,6 +186,17 @@ namespace DeadlineRush.Atmosphere
                 CrossfadeToPhase(phase);
         }
 
+        void HandleStatsChanged(int energy, int stress, int progress)
+        {
+            ApplyStressLayers(stress);
+        }
+
+        void ApplyStressLayers(int stress)
+        {
+            var look = config != null ? config.GetStressLook(stress) : null;
+            SetStressLayers(look?.whisperLayer ?? (stress >= 61), look?.heartbeatLayer ?? (stress >= 81));
+        }
+
         void HandleGameEvent(string eventId) => PlayEventSting(eventId);
 
         public void CrossfadeToPhase(WorldPhase phase, float durationOverride = -1f)
@@ -186,7 +208,9 @@ namespace DeadlineRush.Atmosphere
 
             var incoming = _aIsPrimary ? _bgmB : _bgmA;
             var outgoing = _aIsPrimary ? _bgmA : _bgmB;
-            if (incoming.clip == clip && incoming.isPlaying) return;
+            if (outgoing.clip == clip && outgoing.isPlaying) return;
+
+            _outgoingGain = _crossfading ? Mathf.Clamp01(_crossfade) : 1f;
 
             incoming.clip = clip;
             incoming.volume = 0f;
@@ -214,7 +238,7 @@ namespace DeadlineRush.Atmosphere
             var incoming = _aIsPrimary ? _bgmA : _bgmB;
             var outgoing = _aIsPrimary ? _bgmB : _bgmA;
             incoming.volume = _musicVol * t;
-            outgoing.volume = _musicVol * (1f - t);
+            outgoing.volume = _musicVol * _outgoingGain * (1f - t);
             if (t >= 1f)
             {
                 outgoing.Stop();
@@ -231,6 +255,7 @@ namespace DeadlineRush.Atmosphere
                 primary.volume = _musicVol;
             }
 
+            if (_sfx != null) _sfx.volume = _sfxVol;
             if (_ambience != null) _ambience.volume = _sfxVol * 0.35f;
             if (_whisper != null && _whisper.isPlaying) _whisper.volume = _sfxVol * 0.22f;
             if (_heartbeat != null && _heartbeat.isPlaying) _heartbeat.volume = _sfxVol * 0.30f;
@@ -263,19 +288,10 @@ namespace DeadlineRush.Atmosphere
             }
         }
 
-        static void PlayClip(AudioSource src, AudioClip clip, float volume)
-        {
-            if (src == null || clip == null) return;
-            src.clip = clip;
-            src.volume = volume;
-            src.loop = true;
-            src.Play();
-        }
-
         public void PlaySfx(AudioClip clip, float scale = 1f)
         {
             if (_sfx == null || clip == null) return;
-            _sfx.PlayOneShot(clip, Mathf.Clamp01(_sfxVol * scale));
+            _sfx.PlayOneShot(clip, Mathf.Clamp01(scale));
         }
 
         public void PlayUiClick() => PlaySfx(sfxUiClick);
@@ -305,8 +321,14 @@ namespace DeadlineRush.Atmosphere
 
         void HandleAreaChanged(AreaId area)
         {
+            UpdateAmbience(area);
             if (area == AreaId.SecretArea)
                 PlaySfx(sfxGlitch, 0.7f);
+        }
+
+        void UpdateAmbience(AreaId area)
+        {
+            SetLoop(_ambience, dormAmbience, area == AreaId.Dorm, _sfxVol * 0.35f);
         }
 
         void HandleAttemptOpened(int _)
