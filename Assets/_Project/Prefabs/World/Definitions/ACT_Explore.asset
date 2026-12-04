@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "Kh\xE1m ph\xE1"
   minutes: 15
   dEnergy: -5
-  dStress: 2
+  dStress: 1
   dProgress: 0
   requiredArea: 0
   requiresArea: 0
