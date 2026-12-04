@@ -30,6 +30,7 @@ namespace DeadlineRush.UI
         public bool IsMandatory { get; private set; }
         public DialogueRow CurrentDialogue { get; private set; }
         public int SelectedChoiceIndex { get; private set; }
+        private int _openedFrame = -1;
 
         public event Action<DialogueRow> OnDialogueStarted;
         public event Action<DialogueChoice> OnChoiceSelected;
@@ -63,6 +64,7 @@ namespace DeadlineRush.UI
         private void Update()
         {
             if (!IsOpen) return;
+            if (Time.frameCount == _openedFrame) return;
 
             HandleInput();
         }
@@ -159,6 +161,7 @@ namespace DeadlineRush.UI
             CurrentDialogue = row;
             IsMandatory = mandatory;
             IsOpen = true;
+            _openedFrame = Time.frameCount;
             SelectedChoiceIndex = 0;
 
             // Thông báo cho hệ thống để khóa di chuyển nhân vật
@@ -198,6 +201,13 @@ namespace DeadlineRush.UI
                         string prefix = (i == SelectedChoiceIndex) ? "> " : "  ";
                         text.text = prefix + choice.text;
                         text.color = (i == SelectedChoiceIndex) ? Color.yellow : Color.white;
+                    }
+
+                    var btn = go.GetComponent<UnityEngine.UI.Button>();
+                    if (btn != null)
+                    {
+                        int choiceIndex = i;
+                        btn.onClick.AddListener(() => ConfirmSelection(choiceIndex));
                     }
                 }
             }

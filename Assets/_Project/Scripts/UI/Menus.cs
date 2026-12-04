@@ -5,6 +5,7 @@
 
 using System;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TMPro;
 using DeadlineRush.Core;
@@ -27,6 +28,9 @@ namespace DeadlineRush.UI
         [SerializeField] private Button newGameButton;
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button exitButton;
+
+        [Header("Scene Navigation")]
+        [SerializeField] private string gameSceneName = "Game";
 
         private void Awake()
         {
@@ -55,12 +59,19 @@ namespace DeadlineRush.UI
         public void OnNewGameClicked()
         {
             Debug.Log("[MainMenuUI] New Game clicked. Starting fresh run...");
-            Close();
 
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.StartNewRun();
             }
+
+            if (SceneManager.GetActiveScene().name != gameSceneName)
+            {
+                SceneManager.LoadScene(gameSceneName);
+                return;
+            }
+
+            Close();
         }
 
         public void OnSettingsClicked()
@@ -243,6 +254,10 @@ namespace DeadlineRush.UI
             {
                 MainMenuUI.Instance.Open();
             }
+            else if (SceneManager.GetActiveScene().name != "MainMenu")
+            {
+                SceneManager.LoadScene("MainMenu");
+            }
         }
     }
 
@@ -367,6 +382,10 @@ namespace DeadlineRush.UI
             if (MainMenuUI.Instance != null)
             {
                 MainMenuUI.Instance.Open();
+            }
+            else if (SceneManager.GetActiveScene().name != "MainMenu")
+            {
+                SceneManager.LoadScene("MainMenu");
             }
         }
     }

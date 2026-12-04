@@ -122,11 +122,11 @@ namespace DeadlineRush.UI
         {
             // Progress
             if (progressSlider != null) progressSlider.value = progress;
-            if (progressText != null) progressText.text = $"Tiến độ: {progress}%";
+            if (progressText != null) progressText.text = $"{progress}%";
 
             // Energy
             if (energySlider != null) energySlider.value = energy;
-            if (energyText != null) energyText.text = $"Energy: {energy}/100";
+            if (energyText != null) energyText.text = $"{energy}";
 
             // Quy tắc Energy <= 24: nhấp nháy + cảnh báo kiệt sức
             bool isExhausted = energy <= GameConfig.EnergyLowThreshold;
@@ -151,7 +151,7 @@ namespace DeadlineRush.UI
 
             // Stress
             if (stressSlider != null) stressSlider.value = stress;
-            if (stressText != null) stressText.text = $"Stress: {stress}/100";
+            if (stressText != null) stressText.text = $"{stress}";
 
             // Quy tắc Stress >= 81: viền đỏ cảnh báo
             bool isHighStress = stress >= GameConfig.StressHighThreshold;

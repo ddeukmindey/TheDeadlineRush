@@ -28,6 +28,7 @@ namespace DeadlineRush.UI
 
         public bool IsOpen { get; private set; }
         public int SelectedOptionIndex { get; private set; }
+        private int _openedFrame = -1;
 
         // Danh sách 3 lựa chọn chuẩn theo GDD
         public static readonly string FlagDelete = "flag_msg_delete";
@@ -68,6 +69,7 @@ namespace DeadlineRush.UI
         private void Update()
         {
             if (!IsOpen) return;
+            if (Time.frameCount == _openedFrame) return;
 
             // Xử lý điều hướng W/S, Up/Down
             if (UIInputHelper.IsUpPressed())
@@ -110,6 +112,7 @@ namespace DeadlineRush.UI
         public void OpenMysteryMessage()
         {
             IsOpen = true;
+            _openedFrame = Time.frameCount;
             SelectedOptionIndex = 0;
 
             EventBus.RaiseUIModalStateChanged(true);

@@ -1,8 +1,8 @@
 id,groupId,speaker,text,minMinute,maxMinute,minStress,requiredFlag,choicesJson
 dlg_intro_01,intro_talk,Nhân vật chính,"Còn sáu tiếng nữa là đến 23:59. Đồ án vẫn đang 0%, mình phải bắt đầu làm ngay thôi.",0,119,0,,""
-dlg_roommate_p1,npc_roommate,Bạn cùng phòng,"Ê, đồ án môn Thầy Nam làm đến đâu rồi? Nhớ nộp trước 23:59 đấy, không là tạch môn cả lũ.",0,119,0,,""
-dlg_roommate_p2,npc_roommate,Bạn cùng phòng,"Mày uống miếng nước đi, trông mặt căng thẳng thế. Còn kịp chán, cứ từ từ mà làm.",120,239,0,,""
-dlg_roommate_distorted,npc_roommate,Bạn cùng phòng,"Ủa... tao... tao vừa nói câu này rồi à? Nộp đồ án... nộp đồ án... Mày... mày là ai?",120,299,50,,""
+dlg_roommate_p1,npc_roommate,Bạn cùng phòng,"Ê, đồ án môn Thầy Nam làm đến đâu rồi? Nhớ nộp trước 23:59 đấy, không là tạch môn cả lũ.",0,119,0,,"[{""text"":""Mình vẫn đang cố code đây"",""flag"":""flag_roommate_p1_fine""},{""text"":""Sắp kiệt sức rồi..."",""flag"":""flag_roommate_p1_tired""}]"
+dlg_roommate_p2,npc_roommate,Bạn cùng phòng,"Mày uống miếng nước đi, trông mặt căng thẳng thế. Còn kịp chán, cứ từ từ mà làm.",120,239,0,,"[{""text"":""Cảm ơn nhé, mình làm tiếp đây"",""flag"":""flag_roommate_p2_thanks""},{""text"":""Sao nay thấy phòng hơi lạ..."",""flag"":""flag_roommate_p2_weird""}]"
+dlg_roommate_distorted,npc_roommate,Bạn cùng phòng,"Ủa... tao... tao vừa nói câu này rồi à? Nộp đồ án... nộp đồ án... Mày... mày là ai?",120,299,50,,"[{""text"":""Bình tĩnh lại đi!"",""flag"":""flag_roommate_distorted_calm""},{""text"":""Lùi lại và quan sát"",""flag"":""flag_roommate_distorted_stepback""}]"
 dlg_roommate_vanished,npc_roommate,Nhân vật chính,"Phòng KTX vắng tanh. Bạn cùng phòng đã biến mất từ lúc nào. Đồ đạc của nó cũng không còn dấu vết.",240,359,0,,""
 dlg_phone_e02,phone_e02,Điện thoại,"[TIN NHẮN TỪ SỐ LẠ]: Đừng hoàn thành nó.",0,359,0,,"[{""text"":""Xóa tin nhắn"",""flag"":""flag_msg_delete""},{""text"":""Trả lời"",""flag"":""flag_msg_reply""},{""text"":""Điều tra nguồn tin"",""flag"":""flag_msg_investigate""}]"
 dlg_phone_reply,phone_reply,Điện thoại,"Bạn gửi: 'Mày là ai? Tại sao lại bảo tao đừng làm?'. [LỖI]: Tin nhắn trỏ về bản ghi ATTEMPT đã bị hủy.",0,359,0,flag_msg_reply,""
