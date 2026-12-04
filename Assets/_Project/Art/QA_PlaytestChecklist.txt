@@ -1,8 +1,7 @@
 THE DEADLINE RUSH — Checklist Playtest thủ công (Agent D điều phối, mục 5B)
 ===========================================================================
 Chạy sau khi Agent A ghép Integration (M14) vào MainMenu.unity + Game.unity.
-Gắn Prefab: Assets/_Project/Art/Prefabs/AtmosphereRig.prefab vào cả hai scene
-(hoặc một instance DontDestroyOnLoad).
+Scene Game đã tham chiếu AtmosphereRig.prefab. Kiểm tra khi đi từ MainMenu vào Game.
 
 [ ] Nút "E" chỉ hiện khi đứng trong tầm tương tác và thỏa điều kiện.
 [ ] Bảng xác nhận hành động hiển thị chi phí khớp 100% số bị trừ.
@@ -22,7 +21,10 @@ Atmosphere / Audio (M11) — quan sát khi chơi:
 [ ] E02: SFX điện thoại. E04: SFX gõ cửa. E06: SFX máy tính.
 [ ] Slider Music/SFX ở Settings đổi MemoryData và volume thực tế (AudioManager poll mỗi frame).
 
-Cần chốt:
-- Project đang dùng URP Forward renderer (3D). Light2D chỉ hiện đúng khi Agent C/A
-  gán URP 2D Renderer. AtmosphereRig có Light2D Global + fallback Light + overlay dimmer.
-- Agent D không sửa Scenes/ (thuộc Agent C). Cần kéo AtmosphereRig vào scene khi ghép M14.
+Kiểm tra renderer và chuyển trạng thái
+[ ] URP Forward hiện dùng Color Adjustments để đổi tông màu và độ sáng.
+[ ] Với URP 2D Renderer và Sprite-Lit, kiểm tra Global Light 2D trên nền và nhân vật.
+[ ] Kiểm tra 19:59/20:00, 21:59/22:00, 22:59/23:00 và Stress 60/61, 80/81.
+[ ] Giữ nguyên Phase khi thay đổi Stress. Nhạc nền phải giữ vị trí phát.
+[ ] E01/E06 tạo xung glitch 0,35 giây, sau đó trở về mức hiệu ứng theo Stress.
+[ ] Rời KTX rồi quay lại. Ambience dừng và phát lại đúng khu vực.

@@ -30,7 +30,8 @@ namespace DeadlineRush.Atmosphere
         float _baseIntensity = 1f;
         Color _baseColor = Color.white;
         float _brightness = 1f;
-        bool _isRefreshingBindings;
+        bool _uses2DRenderer;
+        float _glitchUntil;
 
         Vignette _vignette;
         FilmGrain _grain;
@@ -48,12 +49,11 @@ namespace DeadlineRush.Atmosphere
             DontDestroyOnLoad(gameObject);
 
             RefreshSceneBindings();
-            EnsureVolumeOverrides();
-            CacheLight();
         }
 
         void OnEnable()
         {
+            if (Instance != this) return;
             EventBus.OnTimeChanged += HandleTimeChanged;
             EventBus.OnStatsChanged += HandleStatsChanged;
             EventBus.OnGameEventTriggered += HandleGameEvent;
@@ -76,7 +76,7 @@ namespace DeadlineRush.Atmosphere
                 _phase = GameConfig.GetPhase(GameManager.Instance.CurrentRun.minute);
                 _stress = GameManager.Instance.CurrentRun.stress;
             }
-            ApplyPhase(_phase, instant: true);
+            ApplyPhase(_phase);
             ApplyStress(_stress);
         }
 
@@ -84,31 +84,32 @@ namespace DeadlineRush.Atmosphere
         {
             if (PullBrightness())
             {
-                ApplyPhase(_phase, instant: true);
+                ApplyPhase(_phase);
                 ApplyStress(_stress);
             }
             ApplyFlickerIfNeeded();
+            ApplyGlitch();
         }
 
         void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             RefreshSceneBindings();
-            ApplyPhase(_phase, instant: true);
+            ApplyPhase(_phase);
             ApplyStress(_stress);
         }
 
         void RefreshSceneBindings()
         {
-            if (_isRefreshingBindings) return;
-            _isRefreshingBindings = true;
-
-            var sceneCamera = Camera.main;
-            if (sceneCamera != null)
-                targetCamera = sceneCamera;
+            if (targetCamera == null)
+                targetCamera = Camera.main;
 
             EnsureVolumeOverrides();
             CacheLight();
-            _isRefreshingBindings = false;
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
         }
 
         bool PullBrightness()
@@ -123,9 +124,14 @@ namespace DeadlineRush.Atmosphere
         void CacheLight()
         {
             if (globalLight2D == null)
-                globalLight2D = FindAnyObjectByType<Light2D>();
-            if (fallbackLight == null)
-                fallbackLight = FindAnyObjectByType<Light>();
+            {
+                foreach (var light in FindObjectsByType<Light2D>())
+                {
+                    if (light.lightType != Light2D.LightType.Global) continue;
+                    globalLight2D = light;
+                    break;
+                }
+            }
         }
 
         void EnsureVolumeOverrides()
@@ -150,6 +156,7 @@ namespace DeadlineRush.Atmosphere
                 targetCamera.TryGetComponent<UniversalAdditionalCameraData>(out var camData))
             {
                 camData.renderPostProcessing = true;
+                _uses2DRenderer = camData.scriptableRenderer != null && !(camData.scriptableRenderer is UniversalRenderer);
             }
         }
 
@@ -163,7 +170,7 @@ namespace DeadlineRush.Atmosphere
         void HandleTimeChanged(int minute, WorldPhase phase)
         {
             _phase = phase;
-            ApplyPhase(phase, instant: false);
+            ApplyPhase(phase);
         }
 
         void HandleStatsChanged(int energy, int stress, int progress)
@@ -175,17 +182,22 @@ namespace DeadlineRush.Atmosphere
         void HandleGameEvent(string eventId)
         {
             if (eventId == "E01" || eventId == "E06")
-            {
-                // brief extra grain spike on world glitches
-                if (_grain != null)
-                {
-                    _grain.intensity.overrideState = true;
-                    _grain.intensity.value = Mathf.Min(1f, _grain.intensity.value + 0.2f);
-                }
-            }
+                _glitchUntil = Time.unscaledTime + 0.35f;
         }
 
-        void ApplyPhase(WorldPhase phase, bool instant)
+        void ApplyGlitch()
+        {
+            var look = config != null ? config.GetStressLook(_stress) : null;
+            if (look == null) return;
+
+            float pulse = Mathf.Clamp01((_glitchUntil - Time.unscaledTime) / 0.35f);
+            if (_grain != null)
+                _grain.intensity.value = Mathf.Clamp01(look.filmGrain + 0.2f * pulse);
+            if (_chroma != null)
+                _chroma.intensity.value = Mathf.Clamp01(look.chromaticAberration + 0.15f * pulse);
+        }
+
+        void ApplyPhase(WorldPhase phase)
         {
             if (config == null) return;
             var look = config.GetPhaseLook(phase);
@@ -197,9 +209,6 @@ namespace DeadlineRush.Atmosphere
 
             if (targetCamera != null)
                 targetCamera.backgroundColor = look.cameraBackground;
-
-            if (AudioManager.Instance != null)
-                AudioManager.Instance.CrossfadeToPhase(phase, instant ? 0.05f : -1f);
         }
 
         void ApplyFlickerIfNeeded()
@@ -229,7 +238,16 @@ namespace DeadlineRush.Atmosphere
                 globalLight2D.intensity = Mathf.Max(0.02f, intensity);
             }
 
-            if (fallbackLight != null)
+            if (_colorAdj != null)
+            {
+                _colorAdj.colorFilter.Override(_uses2DRenderer ? Color.white : Color.Lerp(Color.white, color, 0.55f));
+                float exposure = _uses2DRenderer
+                    ? Mathf.Log(_brightness, 2f) * 0.25f
+                    : Mathf.Log(Mathf.Max(0.12f, intensity), 2f) * 0.65f;
+                _colorAdj.postExposure.Override(exposure);
+            }
+
+            if (fallbackLight != null && !_uses2DRenderer)
             {
                 fallbackLight.color = color;
                 fallbackLight.intensity = Mathf.Max(0.02f, intensity);
@@ -279,15 +297,11 @@ namespace DeadlineRush.Atmosphere
             if (_colorAdj != null)
             {
                 _colorAdj.saturation.overrideState = true;
-                _colorAdj.postExposure.overrideState = true;
                 _colorAdj.contrast.overrideState = true;
                 _colorAdj.saturation.value = look.saturation;
-                _colorAdj.postExposure.value = Mathf.Lerp(-0.15f, 0.15f, (_brightness - 0.15f) / 1.25f);
                 _colorAdj.contrast.value = stress >= 81 ? 12f : (stress >= 61 ? 6f : 0f);
             }
 
-            if (AudioManager.Instance != null)
-                AudioManager.Instance.SetStressLayers(look.whisperLayer, look.heartbeatLayer);
         }
     }
 }
