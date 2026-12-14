@@ -1,4 +1,4 @@
-THE DEADLINE RUSH — Placeholder Art (Agent D / M13a)
+THE DEADLINE RUSH — Pixel Art (Agent D / M13)
 ====================================================
 PPU = 16 for ALL sprites below. Filter Mode = Point, Compression = None, Mip Maps OFF.
 
@@ -12,6 +12,7 @@ Characters (16x24) ..... Art/Placeholders/Characters/
   npc_idle_down.png
   player_walk_sheet.png  — 64x48, grid 16x24, 4 columns (D,L,R,U) x 2 rows (idle, step)
   npc_walk_sheet.png     — same layout
+  Art/Animations/ chứa 8 clip đi bộ lặp, mỗi nhân vật có 4 hướng.
 
 UI ..................... Art/Placeholders/UI/
   icon_interact_e.png    — 16x16, gán vào Interactable prompt "E"

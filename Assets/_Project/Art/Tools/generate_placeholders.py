@@ -1,8 +1,7 @@
-"""Generate M13a pixel placeholders: 16x16 tiles, 16x24 characters, icon E, UI frames, WAVs."""
+"""Generate the M13 campus sprites and original soundtrack in place."""
 from __future__ import annotations
 
 import math
-import os
 import struct
 import wave
 from pathlib import Path
@@ -71,17 +70,45 @@ def vline(im, x, y0, y1, c):
 def save(im: Image.Image, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     im.save(path, "PNG")
-    print("wrote", path.relative_to(ROOT.parent.parent) if False else path)
+    print("wrote", path)
 
 
-def make_floor(a, b) -> Image.Image:
-    im = new_img(16, 16)
-    for y in range(16):
-        for x in range(16):
-            c = a if (x // 4 + y // 4) % 2 == 0 else b
-            px(im, x, y, c)
-    hline(im, 0, 16, 0, SHADOW)
-    hline(im, 0, 16, 15, INK_SOFT)
+def make_floor(area, a, b) -> Image.Image:
+    im = new_img(16, 16, a)
+    highlight = tuple(min(255, channel + 12) for channel in b[:3]) + (255,)
+    if area in ("dorm", "library"):
+        width = 4 if area == "dorm" else 8
+        for x in range(0, 16, width):
+            start = (x // width % 2) * 8
+            vline(im, x, 0, 16, INK_SOFT)
+            vline(im, x + 1, 0, 16, b)
+            hline(im, x + 1, x + width, start, INK_SOFT)
+            vline(im, x + 2, start + 2, start + 7, highlight)
+    elif area == "hallway":
+        hline(im, 0, 16, 0, WALL)
+        vline(im, 0, 0, 16, WALL)
+        for x, y in ((2, 3), (11, 4), (5, 10), (13, 13), (9, 8), (3, 14)):
+            px(im, x, y, highlight)
+            px(im, x + 1, y, b)
+    elif area == "lab":
+        for x in (0, 8):
+            for y in (0, 8):
+                rect(im, x + 1, y + 1, x + 8, y + 8, b)
+                hline(im, x + 1, x + 8, y + 1, highlight)
+                px(im, x + 6, y + 6, a)
+    elif area == "canteen":
+        rect(im, 1, 1, 8, 8, b)
+        rect(im, 9, 9, 16, 16, b)
+        for x, y in ((1, 1), (9, 9), (1, 9), (9, 1)):
+            hline(im, x, x + 7, y, highlight)
+            px(im, x + 5, y + 4, a)
+    else:
+        for y in (0, 8):
+            hline(im, 0, 16, y, INK_SOFT)
+            hline(im, 0, 16, y + 1, b)
+            for x in (2, 13):
+                px(im, x, y + 3, highlight)
+                px(im, x, y + 4, INK)
     return im
 
 
@@ -124,7 +151,7 @@ def make_icon_e() -> Image.Image:
     vline(im, 1, 1, 15, ACCENT)
     hline(im, 1, 15, 14, ACCENT_DIM)
     vline(im, 14, 1, 15, ACCENT_DIM)
-    draw_letter_e(im, 6, 4, CREAM)
+    draw_letter_e(im, 5, 4, CREAM)
     return im
 
 
@@ -135,6 +162,8 @@ def make_frame_9slice() -> Image.Image:
     rect(im, 2, 2, 46, 46, INK)
     rect(im, 4, 4, 44, 44, UI_INNER)
     rect(im, 8, 8, 40, 40, UI_FILL)
+    hline(im, 8, 40, 5, ACCENT_DIM)
+    hline(im, 8, 40, 42, INK_SOFT)
     # corner studs
     for cx, cy in ((3, 3), (43, 3), (3, 43), (43, 43)):
         px(im, cx, cy, ACCENT)
@@ -147,6 +176,7 @@ def make_button() -> Image.Image:
     rect(im, 1, 1, 47, 15, (58, 48, 78, 255))
     hline(im, 1, 47, 1, ACCENT)
     hline(im, 1, 47, 14, ACCENT_DIM)
+    hline(im, 3, 45, 12, INK_SOFT)
     return im
 
 
@@ -154,6 +184,9 @@ def make_panel_header() -> Image.Image:
     im = new_img(64, 12, INK)
     hline(im, 0, 64, 0, ACCENT)
     hline(im, 0, 64, 11, ACCENT_DIM)
+    for x in (4, 59):
+        px(im, x, 5, CREAM)
+        px(im, x, 6, ACCENT_DIM)
     return im
 
 
@@ -198,6 +231,23 @@ def draw_human(im, ox, oy, facing: str, hoodie, hair, frame: int):
         rect(im, ox + 2 - frame, oy + 10, ox + 5, oy + 16, hoodie)
         px(im, ox + 2 - frame, oy + 15, PLAYER_SKIN)
 
+    # Bag straps and pockets distinguish the two silhouettes from above.
+    trim = (117, 145, 177, 255) if hoodie == PLAYER_HOODIE else (221, 146, 109, 255)
+    if facing == "up":
+        rect(im, ox + 5, oy + 11, ox + 11, oy + 16, INK_SOFT)
+        hline(im, ox + 6, ox + 10, oy + 12, trim)
+    elif facing == "down":
+        vline(im, ox + 5, oy + 10, oy + 15, trim)
+        vline(im, ox + 10, oy + 10, oy + 15, trim)
+        hline(im, ox + 6, ox + 10, oy + 15, INK_SOFT)
+    else:
+        bag_x = ox + (4 if facing == "right" else 10)
+        rect(im, bag_x, oy + 11, bag_x + 2, oy + 16, INK_SOFT)
+        px(im, bag_x, oy + 12, trim)
+
+    for x in (6, 9):
+        px(im, ox + x, oy + 20, (71, 76, 94, 255))
+
     # head
     hx, hy = ox + 5, oy + 2
     rect(im, hx, hy, hx + 6, hy + 7, PLAYER_SKIN)
@@ -223,14 +273,14 @@ def make_char(facing, hoodie, hair, frame=0) -> Image.Image:
     return im
 
 
-def make_char_sheet(hoodie, hair, name: str) -> Image.Image:
+def make_char_sheet(hoodie, hair) -> Image.Image:
     # 4 dirs x 2 frames, row-major: down, left, right, up
     sheet = new_img(64, 48)
     dirs = ["down", "left", "right", "up"]
     for i, d in enumerate(dirs):
         for f in range(2):
             ch = make_char(d, hoodie, hair, f)
-            sheet.paste(ch, (i * 16, f * 24), ch)
+            sheet.paste(ch, (i * 16, f * 24))
     return sheet
 
 
@@ -239,7 +289,11 @@ def make_prop_bed() -> Image.Image:
     rect(im, 2, 8, 30, 22, (70, 58, 90, 255))
     rect(im, 3, 6, 29, 14, (120, 80, 90, 255))
     rect(im, 3, 4, 12, 12, CREAM)
+    hline(im, 13, 28, 8, (158, 117, 119, 255))
+    for x in (16, 21, 26):
+        vline(im, x, 9, 14, (104, 66, 81, 255))
     rect(im, 2, 20, 30, 23, INK)
+    hline(im, 4, 28, 20, ACCENT_DIM)
     return im
 
 
@@ -313,11 +367,7 @@ def write_wav(path: Path, samples, rate=22050):
 def env(i, n, attack=0.01, release=0.05, rate=22050):
     a = int(attack * rate)
     r = int(release * rate)
-    if i < a:
-        return i / max(1, a)
-    if i > n - r:
-        return max(0.0, (n - i) / max(1, r))
-    return 1.0
+    return min(1.0, i / max(1, a), max(0, n - 1 - i) / max(1, r))
 
 
 def tone(freq, dur, rate=22050, vol=0.25, wave_kind="sine"):
@@ -364,20 +414,44 @@ def mix(*tracks):
     return out
 
 
-def loopable_pad(base_freq, dur=6.0, rate=22050, warmth=0.2):
-    n = int(dur * rate)
-    out = []
-    for i in range(n):
-        t = i / rate
-        fade = 0.5 - 0.5 * math.cos(2 * math.pi * i / n)  # seamless-ish
-        s = (
-            math.sin(2 * math.pi * base_freq * t)
-            + 0.35 * math.sin(2 * math.pi * base_freq * 1.5 * t)
-            + 0.2 * math.sin(2 * math.pi * (base_freq * 0.5) * t)
-            + warmth * math.sin(2 * math.pi * 0.15 * t)
-        )
-        out.append(s * 0.12 * fade)
-    return out
+def place(track, phrase, start, rate=22050):
+    offset = round(start * rate)
+    for i, value in enumerate(phrase):
+        track[(offset + i) % len(track)] += value
+
+
+def score(tempo, chords, melody, grit):
+    beat = 60 / tempo
+    track = [0.0] * round(16 * beat * 22050)
+    for bar, chord in enumerate(chords):
+        start = bar * 4 * beat
+        for note in chord:
+            freq = 440 * 2 ** ((note - 69) / 12)
+            place(track, tone(freq, 4 * beat, vol=0.058), start)
+        for count in (0, 2):
+            bass = 440 * 2 ** ((chord[0] - 81) / 12)
+            place(track, tone(bass, beat * 1.5, vol=0.10), start + count * beat)
+    for offset, note in melody:
+        freq = 440 * 2 ** ((note - 69) / 12)
+        place(track, tone(freq, 0.78 * beat, vol=0.14, wave_kind="soft"), offset * beat)
+        place(track, tone(freq, 0.5 * beat, vol=0.035), (offset + 0.75) * beat)
+    return mix(track, noise(len(track) / 22050, vol=grit, brown=True))
+
+
+def heartbeat():
+    track = [0.0] * 22050
+    place(track, tone(57, 0.15, vol=0.62), 0.03)
+    place(track, tone(44, 0.19, vol=0.46), 0.22)
+    return track
+
+
+def whisper():
+    track = [0.0] * (6 * 22050)
+    for start, length, pitch in ((0.2, 0.6, 205), (1.0, 0.42, 183), (3.3, 0.55, 244), (4.1, 0.76, 171)):
+        breath = noise(length, vol=0.42)
+        resonance = tone(pitch, length, vol=0.035, wave_kind="soft")
+        place(track, mix(breath, resonance), start)
+    return track
 
 
 def main():
@@ -387,12 +461,12 @@ def main():
     props = ART / "Placeholders" / "Props"
 
     for area, cols in FLOOR.items():
-        save(make_floor(*cols), tiles / f"tile_floor_{area}.png")
+        save(make_floor(area, *cols), tiles / f"tile_floor_{area}.png")
     save(make_wall(), tiles / "tile_wall.png")
     save(make_carpet(), tiles / "tile_carpet.png")
 
-    save(make_char_sheet(PLAYER_HOODIE, PLAYER_HAIR, "player"), chars / "player_walk_sheet.png")
-    save(make_char_sheet(NPC_SHIRT, NPC_HAIR, "npc"), chars / "npc_walk_sheet.png")
+    save(make_char_sheet(PLAYER_HOODIE, PLAYER_HAIR), chars / "player_walk_sheet.png")
+    save(make_char_sheet(NPC_SHIRT, NPC_HAIR), chars / "npc_walk_sheet.png")
     for d in ("down", "left", "right", "up"):
         save(make_char(d, PLAYER_HOODIE, PLAYER_HAIR, 0), chars / f"player_idle_{d}.png")
     save(make_char("down", NPC_SHIRT, NPC_HAIR, 0), chars / "npc_idle_down.png")
@@ -413,22 +487,31 @@ def main():
     music = AUDIO / "Music"
     amb = AUDIO / "Ambience"
     sfx = AUDIO / "SFX"
-    write_wav(music / "bgm_phase1.wav", loopable_pad(110, 8, warmth=0.35))  # warm dusk
-    write_wav(music / "bgm_phase2.wav", loopable_pad(98, 8, warmth=0.15))
-    write_wav(music / "bgm_phase3.wav", mix(loopable_pad(82, 8, warmth=0.05), noise(8, vol=0.04, brown=True)))
-    write_wav(music / "bgm_phase4.wav", mix(loopable_pad(55, 8, warmth=0.0), noise(8, vol=0.06, brown=True)))
-    write_wav(amb / "amb_dorm.wav", noise(8, vol=0.08, brown=True))
-    write_wav(amb / "amb_whisper.wav", mix(noise(4, vol=0.05), tone(180, 4, vol=0.04, wave_kind="sine")))
-    write_wav(amb / "amb_heartbeat.wav", mix(tone(55, 0.18, vol=0.35), [0] * 4000, tone(48, 0.22, vol=0.28)))
-    write_wav(sfx / "sfx_knock.wav", mix(tone(180, 0.08, vol=0.4, wave_kind="square"), [0] * 1200, tone(160, 0.08, vol=0.35, wave_kind="square"), [0] * 1200, tone(150, 0.1, vol=0.3, wave_kind="square")))
-    write_wav(sfx / "sfx_phone.wav", mix(tone(880, 0.12, vol=0.22), [0] * 800, tone(880, 0.12, vol=0.22)))
-    write_wav(sfx / "sfx_computer.wav", mix(tone(520, 0.05, vol=0.18, wave_kind="square"), tone(740, 0.08, vol=0.16, wave_kind="square")))
+    write_wav(music / "bgm_phase1.wav", score(84, [(48, 55, 64), (45, 52, 60), (41, 48, 57), (43, 50, 59)], [(0, 72), (1.5, 76), (3, 74), (4, 72), (6, 69), (8, 69), (10, 72), (12, 71), (14, 67)], 0.015))
+    write_wav(music / "bgm_phase2.wav", score(72, [(45, 52, 59), (41, 48, 55), (47, 53, 57), (40, 47, 56)], [(0, 69), (2, 64), (4.5, 67), (8, 65), (10.5, 62), (14, 68)], 0.028))
+    write_wav(music / "bgm_phase3.wav", score(100, [(42, 49, 55), (42, 48, 56), (41, 47, 54), (42, 49, 58)], [(0, 66), (0.75, 67), (4, 61), (7.5, 68), (8, 65), (11, 66), (13, 70), (15.5, 61)], 0.065))
+    write_wav(music / "bgm_phase4.wav", score(60, [(37, 44, 50), (37, 43, 49), (36, 42, 47), (36, 43, 48)], [(1, 62), (5, 61), (10, 59), (14, 60)], 0.095))
+    write_wav(amb / "amb_dorm.wav", mix(noise(8, vol=0.22, brown=True), tone(50, 8, vol=0.08), tone(100, 8, vol=0.026)))
+    write_wav(amb / "amb_whisper.wav", whisper())
+    write_wav(amb / "amb_heartbeat.wav", heartbeat())
+    knock = [0.0] * 11025
+    for offset, freq in ((0, 145), (0.15, 127), (0.33, 112)):
+        place(knock, mix(tone(freq, 0.105, vol=0.45, wave_kind="soft"), noise(0.07, vol=0.22, brown=True)), offset)
+    write_wav(sfx / "sfx_knock.wav", knock)
+    phone = [0.0] * 13230
+    for offset in (0, 0.28):
+        place(phone, mix(tone(880, 0.13, vol=0.25), tone(1175, 0.13, vol=0.13)), offset)
+    write_wav(sfx / "sfx_phone.wav", phone)
+    computer = [0.0] * 6615
+    for offset, freq in ((0, 520), (0.08, 740), (0.16, 988)):
+        place(computer, tone(freq, 0.11, vol=0.26, wave_kind="soft"), offset)
+    write_wav(sfx / "sfx_computer.wav", computer)
     write_wav(sfx / "sfx_ui_click.wav", noise(0.04, vol=0.2, brown=False))
     write_wav(sfx / "sfx_glitch.wav", mix(noise(0.35, vol=0.18), tone(90, 0.35, vol=0.1, wave_kind="square")))
 
     readme = ART / "Placeholders" / "README_PLACEHOLDERS.txt"
     readme.write_text(
-        """THE DEADLINE RUSH — Placeholder Art (Agent D / M13a)
+        """THE DEADLINE RUSH — Pixel Art (Agent D / M13)
 ====================================================
 PPU = 16 for ALL sprites below. Filter Mode = Point, Compression = None, Mip Maps OFF.
 
@@ -442,6 +525,7 @@ Characters (16x24) ..... Art/Placeholders/Characters/
   npc_idle_down.png
   player_walk_sheet.png  — 64x48, grid 16x24, 4 columns (D,L,R,U) x 2 rows (idle, step)
   npc_walk_sheet.png     — same layout
+  Art/Animations/ chứa 8 clip đi bộ lặp, mỗi nhân vật có 4 hướng.
 
 UI ..................... Art/Placeholders/UI/
   icon_interact_e.png    — 16x16, gán vào Interactable prompt "E"
