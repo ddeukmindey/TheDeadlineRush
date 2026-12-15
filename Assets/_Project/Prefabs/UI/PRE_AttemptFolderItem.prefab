@@ -87,6 +87,7 @@ GameObject:
   - component: {fileID: 1806896806414648787}
   - component: {fileID: 8802078843780514903}
   - component: {fileID: 3642614569670913465}
+  - component: {fileID: 4553}
   m_Layer: 0
   m_Name: PRE_AttemptFolderItem
   m_TagString: Untagged
@@ -197,6 +198,21 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &4553
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6132234477152696650}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4553ac266f87c9740b0e501264a658f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeadlineRush.UI::DeadlineRush.UI.AttemptListTextNumberer
+  label: {fileID: 1752939557716313448}
+  unlockedFormat: ATTEMPT_{0:00}
+  lockedFormat: 'ATTEMPT_{0:00} [???]'
 --- !u!1 &8528071712334380454
 GameObject:
   m_ObjectHideFlags: 0
@@ -231,7 +247,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: 0.0000076294, y: 14}
+  m_AnchoredPosition: {x: 0.0000076294, y: 9}
   m_SizeDelta: {x: -0.000015259, y: 38}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4800174568006005486
@@ -264,15 +280,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: ATTEMPT_01
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8642bfbc62269324e996ac1cd6a04f88, type: 2}
+  m_sharedMaterial: {fileID: -799788461991534045, guid: 8642bfbc62269324e996ac1cd6a04f88, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
-  m_fontColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
+    rgba: 4278190080
+  m_fontColor: {r: 0, g: 0, b: 0, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -295,7 +311,7 @@ MonoBehaviour:
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 0
+  m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535

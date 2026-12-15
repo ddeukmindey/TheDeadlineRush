@@ -140,14 +140,14 @@ namespace DeadlineRush.UI
                 if (attemptButtonPrefab != null)
                 {
                     var go = Instantiate(attemptButtonPrefab, attemptGridContainer);
-                    var text = go.GetComponentInChildren<TextMeshProUGUI>();
-                    var btn = go.GetComponent<Button>();
-
-                    if (text != null)
+                    var numberer = go.GetComponent<AttemptListTextNumberer>();
+                    if (numberer == null)
                     {
-                        text.text = isUnlocked ? $"ATTEMPT #{num:00}" : $"#{num:00} [???]";
-                        text.color = isUnlocked ? (num == 27 ? Color.yellow : Color.white) : Color.gray;
+                        numberer = go.AddComponent<AttemptListTextNumberer>();
                     }
+
+                    var btn = go.GetComponent<Button>();
+                    numberer.SetAttempt(num, isUnlocked, num == 27);
 
                     if (btn != null)
                     {
