@@ -776,7 +776,6 @@ namespace DeadlineRush.World.Editor
 
             var btnCode = CreateUIButton(compNormal.transform, "BtnCode", "Code đồ án (+15%)", new Vector2(20, -92), new Vector2(220, 40));
             var btnCloseComp = CreateUIButton(compPanel.transform, "BtnCloseComp", "Đóng", new Vector2(580, -20), new Vector2(110, 36));
-            var attContainer = CreateVerticalListContainer(compNormal.transform, "AttemptList", new Vector2(20, -145), new Vector2(220, 310));
             var attTitle = CreateUIText(compNormal.transform, "AttemptTitle", "ATTEMPT", new Vector2(260, -145), new Vector2(440, 28), 18);
             var attBody = CreateUIText(compNormal.transform, "AttemptBody", "", new Vector2(260, -180), new Vector2(440, 270), 14);
             var btnSubmit = CreateUIButton(compFinal.transform, "BtnSubmit", "Nộp đồ án", new Vector2(40, -180), new Vector2(240, 50));
@@ -790,8 +789,6 @@ namespace DeadlineRush.World.Editor
             SetPrivateField(compUi, "submissionSuccessfulBanner", compBanner);
             SetPrivateField(compUi, "codeButton", btnCode);
             SetPrivateField(compUi, "codeActionDef", codeActionDef);
-            SetPrivateField(compUi, "attemptListContainer", attContainer);
-            SetPrivateField(compUi, "attemptListItemPrefab", uiListItemPrefab);
             SetPrivateField(compUi, "attemptTitleText", attTitle);
             SetPrivateField(compUi, "attemptContentText", attBody);
             SetPrivateField(compUi, "submitProjectButton", btnSubmit);

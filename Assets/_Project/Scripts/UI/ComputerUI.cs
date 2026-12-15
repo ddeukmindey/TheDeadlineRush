@@ -145,7 +145,6 @@ namespace DeadlineRush.UI
                 submissionSuccessfulBanner.SetActive(isComplete);
             }
 
-            PopulateAttemptList();
         }
 
         private void CheckFinalChoiceConditions()
@@ -178,7 +177,6 @@ namespace DeadlineRush.UI
         {
             if (IsOpen)
             {
-                PopulateAttemptList();
                 SelectAttempt(attemptNum);
             }
         }
@@ -210,45 +208,6 @@ namespace DeadlineRush.UI
                         ActionSystem.Instance.RequestPerform(codeActionDef);
                     }
                 });
-            }
-        }
-
-        // ─── Đọc các tệp ATTEMPT (1..28) ──────────────────────────────────
-        private void PopulateAttemptList()
-        {
-            if (attemptListContainer == null) return;
-
-            foreach (Transform child in attemptListContainer)
-            {
-                Destroy(child.gameObject);
-            }
-
-            var run = GameManager.Instance != null ? GameManager.Instance.CurrentRun : null;
-            var mem = GameManager.Instance != null ? GameManager.Instance.Memory : null;
-
-            for (int i = 1; i <= GameConfig.TotalAttempts; i++)
-            {
-                int num = i;
-                bool isUnlocked = mem != null && mem.HasUnlockedAttempt(num);
-                bool isOpenedInRun = run != null && run.attemptsOpenedThisRun.Contains(num);
-
-                if (attemptListItemPrefab != null)
-                {
-                    var item = Instantiate(attemptListItemPrefab, attemptListContainer);
-                    var text = item.GetComponentInChildren<TextMeshProUGUI>();
-                    var btn = item.GetComponent<Button>();
-
-                    if (text != null)
-                    {
-                        string status = isOpenedInRun ? "[ĐÃ ĐỌC]" : (isUnlocked ? "[KÝ ỨC]" : "[CHƯA MỞ]");
-                        text.text = $"ATTEMPT_{num:00} {status}";
-                    }
-
-                    if (btn != null)
-                    {
-                        btn.onClick.AddListener(() => OnAttemptItemClicked(num));
-                    }
-                }
             }
         }
 
