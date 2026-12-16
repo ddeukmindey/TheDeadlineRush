@@ -58,6 +58,16 @@ namespace DeadlineRush.UI
             _isLoaded = true;
         }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetLoadedData()
+        {
+            _isLoaded = false;
+            _cluesById.Clear();
+            _attemptsByNumber.Clear();
+            _endingsByType.Clear();
+            _dialogues.Clear();
+        }
+
         /// <summary>
         /// Đọc nội dung tệp dữ liệu: ưu tiên Assets/_Project/Data (Editor/Tests),
         /// sau đó StreamingAssets/Data và fallback sang Resources/Data (cho bản Build đa nền tảng).

@@ -24,7 +24,6 @@ namespace DeadlineRush.UI
         [Header("Panels")]
         [SerializeField] private GameObject memoryPanel;
         [SerializeField] private Transform attemptGridContainer;
-        [SerializeField] private GameObject attemptButtonPrefab;
         [SerializeField] private TextMeshProUGUI statsSummaryText;
 
         [Header("Reading Area")]
@@ -37,6 +36,8 @@ namespace DeadlineRush.UI
 
         public bool IsOpen { get; private set; }
         private int _selectedAttemptNum = 1;
+        private Button _openButton;
+        private const string AttemptPreferencePrefix = "Unlocked_ATTEMPT_";
 
         private void Awake()
         {
@@ -47,8 +48,16 @@ namespace DeadlineRush.UI
             }
             Instance = this;
 
+            ResolveOpenButton();
+            BindAttemptFolderItems();
+
             if (memoryPanel != null) memoryPanel.SetActive(false);
-            if (closeButton != null) closeButton.onClick.AddListener(CloseMemory);
+            if (_openButton != null) _openButton.onClick.AddListener(ToggleMemory);
+            if (closeButton != null)
+            {
+                EnsureButtonCanReceiveClicks(closeButton);
+                closeButton.onClick.AddListener(CloseMemory);
+            }
         }
 
         private void OnEnable()
@@ -90,18 +99,39 @@ namespace DeadlineRush.UI
         public void ToggleMemory()
         {
             if (IsOpen) CloseMemory();
-            else OpenMemory();
+            else if ((PauseMenuUI.Instance == null || !PauseMenuUI.Instance.IsOpen)
+                     && !UIInputHelper.IsAnyGameplayModalOpen())
+            {
+                OpenMemory();
+            }
         }
 
         public void OpenMemory()
         {
+            MigrateLegacyUnlocks();
             IsOpen = true;
             EventBus.RaiseUIModalStateChanged(true);
 
-            if (memoryPanel != null) memoryPanel.SetActive(true);
+            if (memoryPanel != null)
+            {
+                memoryPanel.transform.SetAsLastSibling();
+                memoryPanel.SetActive(true);
+            }
+            if (closeButton != null)
+            {
+                closeButton.gameObject.SetActive(true);
+                closeButton.enabled = true;
+                closeButton.interactable = true;
+                closeButton.transform.SetAsLastSibling();
+            }
 
-            RefreshMemoryGrid();
             SelectAttempt(_selectedAttemptNum);
+            RefreshMemoryGrid();
+            if (attemptGridContainer != null)
+            {
+                ScrollRect scrollRect = attemptGridContainer.GetComponentInParent<ScrollRect>();
+                if (scrollRect != null) scrollRect.verticalNormalizedPosition = 1f;
+            }
             Debug.Log("[MemoryUI] Permanent Memory Archive opened.");
         }
 
@@ -116,64 +146,62 @@ namespace DeadlineRush.UI
 
         private void HandleAttemptOpened(int num)
         {
+            SaveUnlockedAttempt(num);
             if (IsOpen) RefreshMemoryGrid();
         }
 
         public void RefreshMemoryGrid()
         {
-            if (attemptGridContainer == null) return;
-
-            foreach (Transform child in attemptGridContainer)
-            {
-                Destroy(child.gameObject);
-            }
-
-            var mem = GameManager.Instance != null ? GameManager.Instance.Memory : null;
             int unlockedCount = 0;
-
             for (int i = 1; i <= GameConfig.TotalAttempts; i++)
             {
-                int num = i;
-                bool isUnlocked = mem != null && mem.HasUnlockedAttempt(num);
-                if (isUnlocked) unlockedCount++;
-
-                if (attemptButtonPrefab != null)
-                {
-                    var go = Instantiate(attemptButtonPrefab, attemptGridContainer);
-                    var numberer = go.GetComponent<AttemptListTextNumberer>();
-                    if (numberer == null)
-                    {
-                        numberer = go.AddComponent<AttemptListTextNumberer>();
-                    }
-
-                    var btn = go.GetComponent<Button>();
-                    numberer.SetAttempt(num, isUnlocked, num == 27);
-
-                    if (btn != null)
-                    {
-                        btn.onClick.AddListener(() => SelectAttempt(num));
-                    }
-                }
+                if (IsAttemptUnlocked(i)) unlockedCount++;
             }
 
             if (statsSummaryText != null)
             {
+                statsSummaryText.gameObject.SetActive(true);
+                statsSummaryText.enabled = true;
+                statsSummaryText.raycastTarget = false;
                 statsSummaryText.text = $"KÝ ỨC ĐÃ MỞ KHÓA: {unlockedCount}/{GameConfig.TotalAttempts} TỆP";
             }
+
+            if (attemptGridContainer == null)
+            {
+                Debug.LogWarning("[MemoryUI] Memory grid content reference is missing.", this);
+                return;
+            }
+
+            AttemptListTextNumberer[] items =
+                attemptGridContainer.GetComponentsInChildren<AttemptListTextNumberer>(true);
+            foreach (AttemptListTextNumberer item in items)
+            {
+                int attemptNum = item.AttemptNumber;
+                bool isUnlocked = IsAttemptUnlocked(attemptNum);
+                var data = ContentDataProvider.GetAttempt(attemptNum);
+                item.SetAttempt(attemptNum, isUnlocked, data != null && data.isKeyAttempt);
+
+                TextMeshProUGUI label = item.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (label != null)
+                {
+                    label.color = isUnlocked ? Color.white : new Color(0.42f, 0.42f, 0.42f, 1f);
+                    label.raycastTarget = false;
+                }
+            }
+
         }
 
         public void SelectAttempt(int attemptNum)
         {
             _selectedAttemptNum = attemptNum;
-            var mem = GameManager.Instance != null ? GameManager.Instance.Memory : null;
-            bool isUnlocked = mem != null && mem.HasUnlockedAttempt(attemptNum);
+            bool isUnlocked = IsAttemptUnlocked(attemptNum);
 
             if (!isUnlocked)
             {
                 if (selectedAttemptTitleText != null)
-                    selectedAttemptTitleText.text = $"ATTEMPT #{attemptNum:00} — [BỊ KHÓA]";
+                    selectedAttemptTitleText.text = $"TỆP DỮ LIỆU: ATTEMPT_{attemptNum:00} — [BỊ KHÓA]";
                 if (selectedAttemptTimestampText != null)
-                    selectedAttemptTimestampText.text = "Thời gian: [KHÔNG XÁC ĐỊNH]";
+                    selectedAttemptTimestampText.text = "Ghi nhận lúc: [KHÔNG XÁC ĐỊNH]";
                 if (selectedAttemptContentText != null)
                     selectedAttemptContentText.text = "Tệp tin nhật ký này chưa từng được giải mã trong bất kỳ vòng lặp nào.\nHãy khám phá máy tính KTX và phòng máy khi tiến độ cao hoặc sau 22:00 để mở khóa!";
                 return;
@@ -182,16 +210,117 @@ namespace DeadlineRush.UI
             var data = ContentDataProvider.GetAttempt(attemptNum);
             if (data != null)
             {
-                if (selectedAttemptTitleText != null) selectedAttemptTitleText.text = data.title;
-                if (selectedAttemptTimestampText != null) selectedAttemptTimestampText.text = data.timestamp;
+                if (selectedAttemptTitleText != null)
+                    selectedAttemptTitleText.text = $"TỆP DỮ LIỆU: ATTEMPT_{attemptNum:00}";
+                if (selectedAttemptTimestampText != null)
+                    selectedAttemptTimestampText.text = $"Ghi nhận lúc: {data.timestamp}";
                 if (selectedAttemptContentText != null) selectedAttemptContentText.text = data.content;
             }
             else
             {
-                if (selectedAttemptTitleText != null) selectedAttemptTitleText.text = $"ATTEMPT #{attemptNum:00}";
-                if (selectedAttemptTimestampText != null) selectedAttemptTimestampText.text = "";
+                if (selectedAttemptTitleText != null)
+                    selectedAttemptTitleText.text = $"TỆP DỮ LIỆU: ATTEMPT_{attemptNum:00}";
+                if (selectedAttemptTimestampText != null)
+                    selectedAttemptTimestampText.text = "Ghi nhận lúc: [KHÔNG XÁC ĐỊNH]";
                 if (selectedAttemptContentText != null) selectedAttemptContentText.text = "[Dữ liệu tệp tin đang được phục hồi...]";
             }
+        }
+
+        private void ResolveOpenButton()
+        {
+            foreach (Button button in GetComponentsInChildren<Button>(true))
+            {
+                if (!button.gameObject.name.Equals("BtnMemory", StringComparison.OrdinalIgnoreCase)) continue;
+
+                _openButton = button;
+                break;
+            }
+        }
+
+        private void BindAttemptFolderItems()
+        {
+            if (attemptGridContainer == null) return;
+
+            AttemptListTextNumberer[] items =
+                attemptGridContainer.GetComponentsInChildren<AttemptListTextNumberer>(true);
+            foreach (AttemptListTextNumberer item in items)
+            {
+                int attemptNum = item.AttemptNumber;
+                Button button = item.GetComponent<Button>()
+                    ?? item.GetComponentInChildren<Button>(true);
+                if (button == null)
+                {
+                    Debug.LogWarning($"[MemoryUI] ATTEMPT_{attemptNum:00} has no Button component.", item);
+                    continue;
+                }
+
+                EnsureButtonCanReceiveClicks(button);
+                button.onClick.AddListener(() => SelectAttempt(attemptNum));
+            }
+        }
+
+        private static void EnsureButtonCanReceiveClicks(Button button)
+        {
+            Graphic raycastGraphic = button.targetGraphic;
+            if (raycastGraphic == null)
+            {
+                raycastGraphic = button.GetComponent<Graphic>()
+                    ?? button.GetComponentInChildren<Graphic>(true);
+                button.targetGraphic = raycastGraphic;
+            }
+
+            if (raycastGraphic == null)
+            {
+                Debug.LogWarning("[MemoryUI] Button has no Graphic to receive pointer input.", button);
+                return;
+            }
+
+            raycastGraphic.enabled = true;
+            raycastGraphic.raycastTarget = true;
+            button.interactable = true;
+        }
+
+        private static bool IsAttemptUnlocked(int attemptNum)
+        {
+            if (attemptNum < 1 || attemptNum > GameConfig.TotalAttempts) return false;
+            return PlayerPrefs.GetInt(GetAttemptPreferenceKey(attemptNum), 0) == 1;
+        }
+
+        private static void SaveUnlockedAttempt(int attemptNum)
+        {
+            if (attemptNum < 1 || attemptNum > GameConfig.TotalAttempts)
+            {
+                Debug.LogWarning($"[MemoryUI] Cannot persist invalid ATTEMPT_{attemptNum:00}.");
+                return;
+            }
+
+            PlayerPrefs.SetInt(GetAttemptPreferenceKey(attemptNum), 1);
+            PlayerPrefs.Save();
+        }
+
+        private static string GetAttemptPreferenceKey(int attemptNum)
+        {
+            return $"{AttemptPreferencePrefix}{attemptNum:00}";
+        }
+
+        private void MigrateLegacyUnlocks()
+        {
+            var memory = GameManager.Instance != null ? GameManager.Instance.Memory : null;
+            if (memory == null || memory.unlockedAttempts == null) return;
+
+            bool changed = false;
+            foreach (int attemptNum in memory.unlockedAttempts)
+            {
+                if (attemptNum < 1 || attemptNum > GameConfig.TotalAttempts) continue;
+
+                string key = GetAttemptPreferenceKey(attemptNum);
+                if (PlayerPrefs.GetInt(key, 0) == 1) continue;
+
+                PlayerPrefs.SetInt(key, 1);
+                changed = true;
+            }
+
+            if (changed) PlayerPrefs.Save();
         }
     }
 }

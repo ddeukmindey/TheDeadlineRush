@@ -13,7 +13,8 @@ namespace DeadlineRush.UI
 
         private int _attemptNumber;
         private bool _isUnlocked;
-        private bool _isKeyAttempt;
+
+        public int AttemptNumber => _attemptNumber > 0 ? _attemptNumber : GetAttemptNumberFromName();
 
         private void Awake()
         {
@@ -41,7 +42,6 @@ namespace DeadlineRush.UI
         {
             _attemptNumber = attemptNumber;
             _isUnlocked = isUnlocked;
-            _isKeyAttempt = isKeyAttempt;
             ApplyText();
         }
 
@@ -61,9 +61,6 @@ namespace DeadlineRush.UI
             label.text = _isUnlocked
                 ? string.Format(unlockedFormat, _attemptNumber)
                 : string.Format(lockedFormat, _attemptNumber);
-            label.color = _isUnlocked
-                ? (_isKeyAttempt ? Color.yellow : Color.white)
-                : Color.gray;
         }
 
         [ContextMenu("Apply Attempt Text")]

@@ -25,6 +25,7 @@ namespace DeadlineRush.UI
 
         [Header("Project Progress")]
         [SerializeField] private Slider progressSlider;
+        [SerializeField] private Image progressFillImage;
         [SerializeField] private TextMeshProUGUI progressText;
 
         [Header("Energy System")]
@@ -63,10 +64,21 @@ namespace DeadlineRush.UI
             }
             Instance = this;
 
+            ResolveStatusBarReferences();
+
             HideInteractionPrompt();
             if (toastPanelObj != null) toastPanelObj.SetActive(false);
             if (exhaustedWarningObj != null) exhaustedWarningObj.SetActive(false);
             if (stressRedBorderObj != null) stressRedBorderObj.SetActive(false);
+        }
+
+        private void Start()
+        {
+            RunState run = GameManager.Instance != null ? GameManager.Instance.CurrentRun : null;
+            if (run == null) return;
+
+            HandleStatsChanged(run.energy, run.stress, run.progress);
+            HandleTimeChanged(run.minute, GameConfig.GetPhase(run.minute));
         }
 
         private void OnEnable()
@@ -121,11 +133,13 @@ namespace DeadlineRush.UI
         private void HandleStatsChanged(int energy, int stress, int progress)
         {
             // Progress
-            if (progressSlider != null) progressSlider.value = progress;
+            if (progressSlider != null) progressSlider.value = Mathf.Clamp(progress, 0, GameConfig.MaxStat);
+            SetFillAmount(progressFillImage, progress);
             if (progressText != null) progressText.text = $"{progress}%";
 
             // Energy
-            if (energySlider != null) energySlider.value = energy;
+            if (energySlider != null) energySlider.value = Mathf.Clamp(energy, 0, GameConfig.MaxStat);
+            SetFillAmount(energyFillImage, energy);
             if (energyText != null) energyText.text = $"{energy}";
 
             // Quy tắc Energy <= 24: nhấp nháy + cảnh báo kiệt sức
@@ -150,7 +164,8 @@ namespace DeadlineRush.UI
             }
 
             // Stress
-            if (stressSlider != null) stressSlider.value = stress;
+            if (stressSlider != null) stressSlider.value = Mathf.Clamp(stress, 0, GameConfig.MaxStat);
+            SetFillAmount(stressFillImage, stress);
             if (stressText != null) stressText.text = $"{stress}";
 
             // Quy tắc Stress >= 81: viền đỏ cảnh báo
@@ -162,6 +177,54 @@ namespace DeadlineRush.UI
             if (stressFillImage != null)
             {
                 stressFillImage.color = isHighStress ? Color.red : Color.yellow;
+            }
+        }
+
+        private void ResolveStatusBarReferences()
+        {
+            if (progressFillImage == null)
+            {
+                progressFillImage = FindImage("PogressBar", "ProgressBar");
+            }
+
+            if (energyFillImage == null)
+            {
+                energyFillImage = FindImage("EnergyBar");
+            }
+
+            if (stressFillImage == null)
+            {
+                stressFillImage = FindImage("StressBar");
+            }
+
+            if (progressFillImage == null)
+            {
+                Debug.LogWarning("[HUDController] Progress fill image was not found.", this);
+            }
+        }
+
+        private Image FindImage(params string[] objectNames)
+        {
+            Transform[] descendants = GetComponentsInChildren<Transform>(true);
+            foreach (string objectName in objectNames)
+            {
+                foreach (Transform descendant in descendants)
+                {
+                    if (descendant.name != objectName) continue;
+
+                    Image image = descendant.GetComponent<Image>();
+                    if (image != null) return image;
+                }
+            }
+
+            return null;
+        }
+
+        private static void SetFillAmount(Image fillImage, int value)
+        {
+            if (fillImage != null)
+            {
+                fillImage.fillAmount = Mathf.Clamp01(value / (float)GameConfig.MaxStat);
             }
         }
 
