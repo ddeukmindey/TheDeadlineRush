@@ -81,9 +81,17 @@ namespace DeadlineRush.UI
 
         public void OnSettingsClicked()
         {
-            if (SettingsUI.Instance != null)
+            var settings = SettingsUI.Instance != null
+                ? SettingsUI.Instance
+                : FindFirstObjectByType<SettingsUI>(FindObjectsInactive.Include);
+
+            if (settings != null)
             {
-                SettingsUI.Instance.Open();
+                settings.Open();
+            }
+            else
+            {
+                Debug.LogWarning("[MainMenuUI] SettingsUI not found in scene.");
             }
         }
 
@@ -133,7 +141,17 @@ namespace DeadlineRush.UI
 
         public void Open()
         {
-            if (settingsPanel != null) settingsPanel.SetActive(true);
+            if (Instance == null) Instance = this;
+
+            if (settingsPanel != null)
+            {
+                settingsPanel.SetActive(true);
+                settingsPanel.transform.SetAsLastSibling();
+            }
+            else
+            {
+                Debug.LogWarning("[SettingsUI] settingsPanel reference is missing.");
+            }
 
             var mem = GameManager.Instance != null ? GameManager.Instance.Memory : null;
             if (mem != null)
@@ -245,7 +263,18 @@ namespace DeadlineRush.UI
 
         private void OpenSettings()
         {
-            if (SettingsUI.Instance != null) SettingsUI.Instance.Open();
+            var settings = SettingsUI.Instance != null
+                ? SettingsUI.Instance
+                : FindFirstObjectByType<SettingsUI>(FindObjectsInactive.Include);
+
+            if (settings != null)
+            {
+                settings.Open();
+            }
+            else
+            {
+                Debug.LogWarning("[PauseMenuUI] SettingsUI not found in scene.");
+            }
         }
 
         private void ReturnToMenu()
