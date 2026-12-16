@@ -211,6 +211,13 @@ namespace DeadlineRush.World
                 new Condition { type = ConditionType.InArea, areaValue = AreaId.Library },
                 new Condition { type = ConditionType.HasFlag, stringValue = FlagLibraryNightSearched }));
 
+            // E09: HasClue(clue_core_passcode) && HasFlag(secret_area_opened) -> xác nhận mở Khu vực bí mật
+            list.Add(CreateEvent(
+                "E09", "Mở Khu vực bí mật", 45, true, 0,
+                null, false, null, null, false,
+                new Condition { type = ConditionType.HasClue, stringValue = ClueSystem.CluePasscode },
+                new Condition { type = ConditionType.HasFlag, stringValue = FlagSecretAreaOpened }));
+
             // E10: minute >= 350 && CoreClueCount == 3 && secretAreaOpened
             list.Add(CreateEvent(
                 "E10", "Lựa chọn cuối cùng", 100, true, 0,
@@ -218,6 +225,12 @@ namespace DeadlineRush.World
                 new Condition { type = ConditionType.TimeRange, intValue = GameConfig.TrueEndingWindowMinute },
                 new Condition { type = ConditionType.CoreClueCountMin, intValue = GameConfig.RequiredCoreClueCount },
                 new Condition { type = ConditionType.HasFlag, stringValue = FlagSecretAreaOpened }));
+
+            // E11: Cảnh báo mốc giờ từ 22:00 (240 phút) trở đi
+            list.Add(CreateEvent(
+                "E11", "Cảnh báo mốc giờ", 20, true, 0,
+                null, false, null, null, false,
+                new Condition { type = ConditionType.TimeRange, intValue = GameConfig.Phase3Start }));
 
             return list;
         }

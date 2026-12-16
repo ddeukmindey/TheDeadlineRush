@@ -61,6 +61,7 @@ namespace DeadlineRush.UI
     {
         public string text;
         public string flag;
+        public string nextGroupId;
     }
 
     [Serializable]

@@ -17,6 +17,7 @@ namespace DeadlineRush.World.Editor
     [InitializeOnLoad]
     public static class GameAutoStartOnLoad
     {
+        private const string MainMenuScenePath = "Assets/_Project/Scenes/MainMenu.unity";
         private const string GameScenePath = "Assets/_Project/Scenes/Game.unity";
         private const string PrefabsWorldFolder = "Assets/_Project/Prefabs/World";
         private const string SessionDoneKey = "DeadlineRush.GameAutoStartOnLoad.Done";
@@ -48,10 +49,11 @@ namespace DeadlineRush.World.Editor
                 return;
             }
 
-            SceneAsset gameSceneAsset = AssetDatabase.LoadAssetAtPath<SceneAsset>(GameScenePath);
-            if (gameSceneAsset != null)
+            SceneAsset startSceneAsset = AssetDatabase.LoadAssetAtPath<SceneAsset>(MainMenuScenePath)
+                ?? AssetDatabase.LoadAssetAtPath<SceneAsset>(GameScenePath);
+            if (startSceneAsset != null)
             {
-                EditorSceneManager.playModeStartScene = gameSceneAsset;
+                EditorSceneManager.playModeStartScene = startSceneAsset;
             }
         }
 
@@ -136,8 +138,10 @@ namespace DeadlineRush.World.Editor
         private static void EnsureBuiltAndOpened(bool forceRebuild)
         {
             bool needsBuild = forceRebuild
+                || !File.Exists(MainMenuScenePath)
                 || !File.Exists(GameScenePath)
                 || !Directory.Exists(PrefabsWorldFolder)
+                || AssetDatabase.LoadAssetAtPath<SceneAsset>(MainMenuScenePath) == null
                 || AssetDatabase.LoadAssetAtPath<SceneAsset>(GameScenePath) == null;
 
             if (needsBuild)
@@ -145,51 +149,45 @@ namespace DeadlineRush.World.Editor
                 WorldSceneBuilder.BuildAll();
             }
 
-            EnsureGameSceneInBuildSettings();
+            EnsureScenesInBuildSettings();
 
-            SceneAsset gameSceneAsset = AssetDatabase.LoadAssetAtPath<SceneAsset>(GameScenePath);
-            if (gameSceneAsset != null)
+            SceneAsset startSceneAsset = AssetDatabase.LoadAssetAtPath<SceneAsset>(MainMenuScenePath)
+                ?? AssetDatabase.LoadAssetAtPath<SceneAsset>(GameScenePath);
+            if (startSceneAsset != null)
             {
-                EditorSceneManager.playModeStartScene = gameSceneAsset;
+                EditorSceneManager.playModeStartScene = startSceneAsset;
             }
 
             Scene activeScene = EditorSceneManager.GetActiveScene();
-            if (!string.Equals(activeScene.path, GameScenePath, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(activeScene.path, MainMenuScenePath, StringComparison.OrdinalIgnoreCase))
             {
                 if (!activeScene.isDirty || EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 {
-                    EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
+                    EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Single);
                 }
             }
         }
 
-        private static void EnsureGameSceneInBuildSettings()
+        private static void EnsureScenesInBuildSettings()
         {
             var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            int existingIndex = scenes.FindIndex(s =>
-                string.Equals(s.path, GameScenePath, StringComparison.OrdinalIgnoreCase));
+            bool hasMenuFirst = scenes.Count >= 2
+                && scenes[0].enabled
+                && string.Equals(scenes[0].path, MainMenuScenePath, StringComparison.OrdinalIgnoreCase)
+                && scenes[1].enabled
+                && string.Equals(scenes[1].path, GameScenePath, StringComparison.OrdinalIgnoreCase);
 
-            if (existingIndex == 0 && scenes[0].enabled)
+            if (hasMenuFirst)
             {
                 return;
             }
 
-            if (existingIndex > 0)
-            {
-                var item = scenes[existingIndex];
-                item.enabled = true;
-                scenes.RemoveAt(existingIndex);
-                scenes.Insert(0, item);
-            }
-            else if (existingIndex < 0)
-            {
-                scenes.Insert(0, new EditorBuildSettingsScene(GameScenePath, true));
-            }
-            else
-            {
-                scenes[0].enabled = true;
-            }
+            scenes.RemoveAll(s =>
+                string.Equals(s.path, MainMenuScenePath, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(s.path, GameScenePath, StringComparison.OrdinalIgnoreCase));
 
+            scenes.Insert(0, new EditorBuildSettingsScene(GameScenePath, true));
+            scenes.Insert(0, new EditorBuildSettingsScene(MainMenuScenePath, true));
             EditorBuildSettings.scenes = scenes.ToArray();
         }
     }

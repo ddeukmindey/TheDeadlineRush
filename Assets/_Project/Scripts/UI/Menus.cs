@@ -5,6 +5,7 @@
 
 using System;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TMPro;
 using DeadlineRush.Core;
@@ -25,6 +26,7 @@ namespace DeadlineRush.UI
 
         [Header("Buttons")]
         [SerializeField] private Button newGameButton;
+        [SerializeField] private Button memoryButton;
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button exitButton;
 
@@ -38,6 +40,7 @@ namespace DeadlineRush.UI
             Instance = this;
 
             if (newGameButton != null) newGameButton.onClick.AddListener(OnNewGameClicked);
+            if (memoryButton != null) memoryButton.onClick.AddListener(OnMemoryClicked);
             if (settingsButton != null) settingsButton.onClick.AddListener(OnSettingsClicked);
             if (exitButton != null) exitButton.onClick.AddListener(OnExitClicked);
         }
@@ -60,6 +63,19 @@ namespace DeadlineRush.UI
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.StartNewRun();
+            }
+
+            if (SceneManager.GetActiveScene().name != "Game" && Application.CanStreamedLevelBeLoaded("Game"))
+            {
+                SceneManager.LoadScene("Game");
+            }
+        }
+
+        public void OnMemoryClicked()
+        {
+            if (MemoryUI.Instance != null)
+            {
+                MemoryUI.Instance.OpenMemory();
             }
         }
 
@@ -243,6 +259,10 @@ namespace DeadlineRush.UI
             {
                 MainMenuUI.Instance.Open();
             }
+            else if (Application.CanStreamedLevelBeLoaded("MainMenu"))
+            {
+                SceneManager.LoadScene("MainMenu");
+            }
         }
     }
 
@@ -306,6 +326,9 @@ namespace DeadlineRush.UI
 
             if (endingPanel != null) endingPanel.SetActive(true);
 
+            if (endingDescriptionText != null) endingDescriptionText.textWrappingMode = TextWrappingModes.Normal;
+            if (endingDetailsText != null) endingDetailsText.textWrappingMode = TextWrappingModes.Normal;
+
             var data = ContentDataProvider.GetEnding(ending);
             if (data != null)
             {
@@ -316,17 +339,40 @@ namespace DeadlineRush.UI
                 }
                 if (endingSubtitleText != null) endingSubtitleText.text = data.subtitle;
                 if (endingDescriptionText != null) endingDescriptionText.text = data.description;
-                if (endingDetailsText != null) endingDetailsText.text = data.details;
+                if (endingDetailsText != null) endingDetailsText.text = $"Kết cục: {data.details}";
             }
             else
             {
-                if (endingTitleText != null) endingTitleText.text = ending.ToString().ToUpper();
+                if (endingTitleText != null)
+                {
+                    endingTitleText.text = ending.ToString().ToUpper();
+                    endingTitleText.color = GetEndingColor(ending);
+                }
                 if (endingSubtitleText != null) endingSubtitleText.text = "Trò chơi kết thúc.";
-                if (endingDescriptionText != null) endingDescriptionText.text = "";
+                if (endingDescriptionText != null) endingDescriptionText.text = GetFallbackDescription(ending);
                 if (endingDetailsText != null) endingDetailsText.text = "";
             }
 
             Debug.Log($"[EndingUI] Displayed Ending: {ending}");
+        }
+
+        private static string GetFallbackDescription(EndingType ending)
+        {
+            switch (ending)
+            {
+                case EndingType.True:
+                    return "Bạn đã xóa bản sao dự án và ngắt kết nối, thoát khỏi vòng lặp deadline bất tận.";
+                case EndingType.Secret:
+                    return "Bạn đã nhận ra bản chất vòng lặp, nhưng vẫn chưa mở được cánh cửa bí mật cuối hành lang.";
+                case EndingType.Bad:
+                    return "Bạn đã nộp đồ án 100% và vô tình kích hoạt vòng lặp mới, quay trở lại 18:00.";
+                case EndingType.GameOver:
+                    return "Bạn đã kiệt sức gục ngã trước khi kịp hoàn thành đêm chạy deadline.";
+                case EndingType.Normal:
+                    return "Thời gian chạm mốc 23:59:59, cổng nộp bài đóng lại và bạn bỏ lỡ deadline trong mơ hồ.";
+                default:
+                    return "Hành trình của bạn đã khép lại.";
+            }
         }
 
         private Color GetEndingColor(EndingType ending)
@@ -367,6 +413,10 @@ namespace DeadlineRush.UI
             if (MainMenuUI.Instance != null)
             {
                 MainMenuUI.Instance.Open();
+            }
+            else if (Application.CanStreamedLevelBeLoaded("MainMenu"))
+            {
+                SceneManager.LoadScene("MainMenu");
             }
         }
     }

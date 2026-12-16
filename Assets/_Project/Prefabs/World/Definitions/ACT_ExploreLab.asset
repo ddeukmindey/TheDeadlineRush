@@ -15,7 +15,7 @@ MonoBehaviour:
   actionId: act_explore_lab
   displayName: "Ki\u1EC3m tra m\xE1y ph\xF2ng Lab"
   minutes: 15
-  dEnergy: -10
+  dEnergy: -8
   dStress: 3
   dProgress: 0
   requiredArea: 3

@@ -23,6 +23,9 @@ namespace DeadlineRush.UI
         [Header("Time & Clock")]
         [SerializeField] private TextMeshProUGUI clockText;
 
+        [Header("Area / Room Display")]
+        [SerializeField] private TextMeshProUGUI roomNameText;
+
         [Header("Project Progress")]
         [SerializeField] private Slider progressSlider;
         [SerializeField] private TextMeshProUGUI progressText;
@@ -67,22 +70,66 @@ namespace DeadlineRush.UI
             if (toastPanelObj != null) toastPanelObj.SetActive(false);
             if (exhaustedWarningObj != null) exhaustedWarningObj.SetActive(false);
             if (stressRedBorderObj != null) stressRedBorderObj.SetActive(false);
+
+            LockDisplaySlider(progressSlider);
+            LockDisplaySlider(energySlider);
+            LockDisplaySlider(stressSlider);
+        }
+
+        private static void LockDisplaySlider(Slider slider)
+        {
+            if (slider == null) return;
+            slider.interactable = false;
+            slider.navigation = new Navigation { mode = Navigation.Mode.None };
         }
 
         private void OnEnable()
         {
             EventBus.OnTimeChanged += HandleTimeChanged;
             EventBus.OnStatsChanged += HandleStatsChanged;
+            EventBus.OnAreaChanged += HandleAreaChanged;
             EventBus.OnClueAdded += HandleClueAdded;
             EventBus.OnGameEventTriggered += HandleGameEventTriggered;
+        }
+
+        private void Start()
+        {
+            AreaId initialArea = GameManager.Instance != null && GameManager.Instance.CurrentRun != null
+                ? GameManager.Instance.CurrentRun.currentArea
+                : AreaId.Dorm;
+            HandleAreaChanged(initialArea);
         }
 
         private void OnDisable()
         {
             EventBus.OnTimeChanged -= HandleTimeChanged;
             EventBus.OnStatsChanged -= HandleStatsChanged;
+            EventBus.OnAreaChanged -= HandleAreaChanged;
             EventBus.OnClueAdded -= HandleClueAdded;
             EventBus.OnGameEventTriggered -= HandleGameEventTriggered;
+        }
+
+        // ─── Cập nhật Tên Phòng ───────────────────────────────────────────
+        private void HandleAreaChanged(AreaId area)
+        {
+            if (roomNameText != null)
+            {
+                roomNameText.text = GetAreaDisplayName(area);
+            }
+        }
+
+        private static string GetAreaDisplayName(AreaId area)
+        {
+            switch (area)
+            {
+                case AreaId.Dorm:       return "Phòng KTX";
+                case AreaId.Hallway:    return "Hành lang";
+                case AreaId.Library:    return "Thư viện";
+                case AreaId.Lab:        return "Phòng Lab";
+                case AreaId.Canteen:    return "Căn tin";
+                case AreaId.SecretArea: return "Khu vực bí mật";
+                default:                return area.ToString();
+            }
         }
 
         // ─── Cập nhật Thời gian ───────────────────────────────────────────

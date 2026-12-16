@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 using TMPro;
 using DeadlineRush.Core;
 
@@ -60,9 +61,13 @@ namespace DeadlineRush.UI
             EventBus.OnDialogueRequested -= HandleDialogueRequested;
         }
 
+        private float _openedUnscaledTime;
+        private const float InputGraceSeconds = 0.15f;
+
         private void Update()
         {
             if (!IsOpen) return;
+            if (Time.unscaledTime - _openedUnscaledTime < InputGraceSeconds) return;
 
             HandleInput();
         }
@@ -159,6 +164,7 @@ namespace DeadlineRush.UI
             CurrentDialogue = row;
             IsMandatory = mandatory;
             IsOpen = true;
+            _openedUnscaledTime = Time.unscaledTime;
             SelectedChoiceIndex = 0;
 
             // Thông báo cho hệ thống để khóa di chuyển nhân vật
@@ -166,7 +172,11 @@ namespace DeadlineRush.UI
 
             if (dialoguePanel != null) dialoguePanel.SetActive(true);
             if (speakerLabel != null) speakerLabel.text = row.speaker;
-            if (contentLabel != null) contentLabel.text = row.text;
+            if (contentLabel != null)
+            {
+                contentLabel.textWrappingMode = TextWrappingModes.Normal;
+                contentLabel.text = row.text;
+            }
 
             UpdateChoiceVisuals();
             OnDialogueStarted?.Invoke(row);
@@ -191,6 +201,7 @@ namespace DeadlineRush.UI
                 var choice = CurrentDialogue.choices[i];
                 if (choiceItemPrefab != null)
                 {
+                    int idx = i;
                     var go = Instantiate(choiceItemPrefab, choicesContainer);
                     var text = go.GetComponentInChildren<TextMeshProUGUI>();
                     if (text != null)
@@ -198,6 +209,12 @@ namespace DeadlineRush.UI
                         string prefix = (i == SelectedChoiceIndex) ? "> " : "  ";
                         text.text = prefix + choice.text;
                         text.color = (i == SelectedChoiceIndex) ? Color.yellow : Color.white;
+                    }
+
+                    var btn = go.GetComponent<Button>();
+                    if (btn != null)
+                    {
+                        btn.onClick.AddListener(() => ConfirmSelection(idx));
                     }
                 }
             }
@@ -227,6 +244,12 @@ namespace DeadlineRush.UI
                 }
 
                 OnChoiceSelected?.Invoke(chosen);
+
+                if (!string.IsNullOrEmpty(chosen.nextGroupId))
+                {
+                    StartDialogue(chosen.nextGroupId, IsMandatory);
+                    return;
+                }
             }
 
             CloseDialogue();
