@@ -7,7 +7,6 @@ using DeadlineRush.Systems;
 using DeadlineRush.UI;
 using TMPro;
 using UnityEditor;
-using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -25,13 +24,10 @@ namespace DeadlineRush.World.Editor
     public static class WorldSceneBuilder
     {
         private const string PrefabsRoot = "Assets/_Project/Prefabs/World";
-        private const string UIPrefabsRoot = "Assets/_Project/Prefabs/UI";
         private const string DefinitionsRoot = "Assets/_Project/Prefabs/World/Definitions";
         private const string ScenesRoot = "Assets/_Project/Scenes";
-        private const string MainMenuScenePath = "Assets/_Project/Scenes/MainMenu.unity";
         private const string GameScenePath = "Assets/_Project/Scenes/Game.unity";
         private const string ArtRoot = "Assets/_Project/Art/Placeholders";
-        private const string AnimationsRoot = "Assets/_Project/Art/Animations";
         private const string AtmosphereRigPath = "Assets/_Project/Art/Prefabs/AtmosphereRig.prefab";
 
         [MenuItem("Deadline Rush/Agent C/Build World Prefabs & Game Scene")]
@@ -39,19 +35,16 @@ namespace DeadlineRush.World.Editor
         {
             EnsureFolder("Assets/_Project/Prefabs");
             EnsureFolder(PrefabsRoot);
-            EnsureFolder(UIPrefabsRoot);
             EnsureFolder(DefinitionsRoot);
             EnsureFolder(ScenesRoot);
 
             var actions = CreateOrUpdateActionAssets();
             var prefabs = CreateOrUpdateWorldPrefabs(actions);
-            BuildMainMenuScene(prefabs.UIListItem);
             BuildGameScene(actions, prefabs);
-            UpdateBuildSettingsScenes();
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[Agent C] Built World/UI Prefabs, MainMenu.unity, and Game.unity successfully.");
+            Debug.Log("[Agent C] Built World Prefabs (PRE_*) and Assets/_Project/Scenes/Game.unity successfully.");
         }
 
         public static void BuildFromCLI()
@@ -165,9 +158,6 @@ namespace DeadlineRush.World.Editor
 
             var prefabs = new WorldPrefabs();
 
-            var playerAnimCtrl = CreateWalkAnimatorController($"{AnimationsRoot}/PlayerAnimator.controller", "player_walk");
-            var npcAnimCtrl = CreateWalkAnimatorController($"{AnimationsRoot}/NpcAnimator.controller", "npc_walk");
-
             // Player
             prefabs.Player = BuildAndSavePrefab("PRE_Player", go =>
             {
@@ -175,9 +165,6 @@ namespace DeadlineRush.World.Editor
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = pDown;
                 sr.sortingOrder = 10;
-
-                var anim = go.AddComponent<Animator>();
-                anim.runtimeAnimatorController = playerAnimCtrl;
 
                 var rb = go.AddComponent<Rigidbody2D>();
                 rb.gravityScale = 0f;
@@ -204,8 +191,6 @@ namespace DeadlineRush.World.Editor
                 var sr = visual.AddComponent<SpriteRenderer>();
                 sr.sprite = npcDown;
                 sr.sortingOrder = 9;
-                var anim = visual.AddComponent<Animator>();
-                anim.runtimeAnimatorController = npcAnimCtrl;
 
                 var npc = go.AddComponent<NPCController>();
                 AssignPromptIcon(go, npc, iconE, 1.7f);
@@ -573,9 +558,6 @@ namespace DeadlineRush.World.Editor
             // SecretArea: Loop Record
             InstantiateUnder(prefabs.LoopRecord, secret, "SecretLoopRecord", new Vector3(2.0f, 0f, 0f));
 
-            // ─── Decorative Props & Carpets (M13c) ────────────────────────
-            PopulateRoomDecorations(dorm, hallway, library, lab, canteen, secret);
-
             // Wire AreaManager zones
             var zones = new List<AreaManager.AreaZone>
             {
@@ -606,122 +588,6 @@ namespace DeadlineRush.World.Editor
         }
 
         // ─── Room & Prop Helpers ─────────────────────────────────────────────────
-
-        private static void PopulateRoomDecorations(
-            Transform dorm,
-            Transform hallway,
-            Transform library,
-            Transform lab,
-            Transform canteen,
-            Transform secret)
-        {
-            Sprite sprCarpet = LoadSprite($"{ArtRoot}/Tiles/tile_carpet.png");
-            Sprite sprBookshelf = LoadSprite($"{ArtRoot}/Props/prop_bookshelf.png");
-            Sprite sprComputer = LoadSprite($"{ArtRoot}/Props/prop_computer.png");
-            Sprite sprCounter = LoadSprite($"{ArtRoot}/Props/prop_counter.png");
-            Sprite sprDoor = LoadSprite($"{ArtRoot}/Props/prop_door.png");
-            Sprite sprLoopRecord = LoadSprite($"{ArtRoot}/Props/prop_loop_record.png");
-
-            // 1. Dorm (12x8): Thảm trung tâm, thảm chân giường, kệ sách góc trái, cửa trang trí
-            PlaceCarpet(dorm, "Decor_DormCarpet", sprCarpet, new Vector2(0f, -0.7f), new Vector2(4.5f, 2.4f), new Color(0.72f, 0.52f, 0.42f, 0.85f));
-            PlaceCarpet(dorm, "Decor_DormBedRug", sprCarpet, new Vector2(3.2f, 1.0f), new Vector2(2.0f, 0.9f), new Color(0.55f, 0.62f, 0.72f, 0.85f));
-            PlaceDecorProp(dorm, "Decor_DormBookshelf", sprBookshelf, new Vector3(-4.4f, 2.4f, 0f), new Vector2(1.4f, 0.9f));
-            PlaceDecorProp(dorm, "Decor_DoorToHallway", sprDoor, new Vector3(5.6f, 0f, 0f), null, null, 3);
-            PlaceDecorProp(dorm, "Decor_DoorToCanteen", sprDoor, new Vector3(-5.6f, 0f, 0f), null, null, 3);
-
-            // 2. Hallway (16x6): Thảm hành lang chạy dài, kệ/tủ và bàn trực dọc tường, cửa các phòng
-            PlaceCarpet(hallway, "Decor_HallwayRunner", sprCarpet, new Vector2(0f, 0f), new Vector2(12.2f, 1.4f), new Color(0.58f, 0.22f, 0.24f, 0.85f));
-            PlaceDecorProp(hallway, "Decor_HallwayShelfLeft", sprBookshelf, new Vector3(-4.2f, 2.1f, 0f), new Vector2(1.4f, 0.8f));
-            PlaceDecorProp(hallway, "Decor_HallwayShelfRight", sprBookshelf, new Vector3(3.0f, 2.1f, 0f), new Vector2(1.4f, 0.8f));
-            PlaceDecorProp(hallway, "Decor_HallwayCounterLeft", sprCounter, new Vector3(-4.2f, -2.1f, 0f), new Vector2(1.6f, 0.8f));
-            PlaceDecorProp(hallway, "Decor_HallwayCounterRight", sprCounter, new Vector3(3.4f, -2.1f, 0f), new Vector2(1.6f, 0.8f));
-            PlaceDecorProp(hallway, "Decor_DoorToDorm", sprDoor, new Vector3(-7.6f, 0f, 0f), null, null, 3);
-            PlaceDecorProp(hallway, "Decor_DoorToLibrary", sprDoor, new Vector3(0f, 2.75f, 0f), null, null, 3);
-            PlaceDecorProp(hallway, "Decor_DoorToLab", sprDoor, new Vector3(0f, -2.75f, 0f), null, null, 3);
-
-            // 3. Library (12x8): Thảm đọc sách, dãy kệ sách 2 bên, bàn đọc & máy tra cứu
-            PlaceCarpet(library, "Decor_LibraryCarpet", sprCarpet, new Vector2(0f, -0.3f), new Vector2(5.6f, 3.0f), new Color(0.22f, 0.45f, 0.38f, 0.85f));
-            PlaceDecorProp(library, "Decor_LibraryShelfTopL", sprBookshelf, new Vector3(-3.6f, 2.2f, 0f), new Vector2(1.4f, 0.9f));
-            PlaceDecorProp(library, "Decor_LibraryShelfTopR", sprBookshelf, new Vector3(3.6f, 2.2f, 0f), new Vector2(1.4f, 0.9f));
-            PlaceDecorProp(library, "Decor_LibraryShelfSideL", sprBookshelf, new Vector3(-4.6f, -0.4f, 0f), new Vector2(1.2f, 0.9f));
-            PlaceDecorProp(library, "Decor_LibraryShelfSideR", sprBookshelf, new Vector3(4.6f, -0.4f, 0f), new Vector2(1.2f, 0.9f));
-            PlaceDecorProp(library, "Decor_LibraryTableL", sprCounter, new Vector3(-2.6f, -1.6f, 0f), new Vector2(1.6f, 0.8f));
-            PlaceDecorProp(library, "Decor_LibraryTableR", sprCounter, new Vector3(2.6f, -1.6f, 0f), new Vector2(1.6f, 0.8f));
-            PlaceDecorProp(library, "Decor_LibraryTerminalL", sprComputer, new Vector3(-4.2f, -2.7f, 0f), new Vector2(1.1f, 0.8f));
-            PlaceDecorProp(library, "Decor_LibraryTerminalR", sprComputer, new Vector3(4.2f, -2.7f, 0f), new Vector2(1.1f, 0.8f));
-            PlaceDecorProp(library, "Decor_DoorLibraryToHallway", sprDoor, new Vector3(0f, -3.6f, 0f), null, null, 3);
-
-            // 4. Lab (12x8): Thảm phòng máy, dãy máy trạm phụ, bàn thí nghiệm, tủ tài liệu
-            PlaceCarpet(lab, "Decor_LabCarpet", sprCarpet, new Vector2(0f, -0.4f), new Vector2(5.4f, 2.8f), new Color(0.22f, 0.35f, 0.55f, 0.85f));
-            PlaceDecorProp(lab, "Decor_LabCompBottomL", sprComputer, new Vector3(-3.4f, -2.2f, 0f), new Vector2(1.1f, 0.8f));
-            PlaceDecorProp(lab, "Decor_LabCompBottomR", sprComputer, new Vector3(3.4f, -2.2f, 0f), new Vector2(1.1f, 0.8f));
-            PlaceDecorProp(lab, "Decor_LabCompMidL", sprComputer, new Vector3(-4.2f, 0.6f, 0f), new Vector2(1.1f, 0.8f));
-            PlaceDecorProp(lab, "Decor_LabCompMidR", sprComputer, new Vector3(4.2f, 0.6f, 0f), new Vector2(1.1f, 0.8f));
-            PlaceDecorProp(lab, "Decor_LabBenchL", sprCounter, new Vector3(-2.4f, 0.6f, 0f), new Vector2(1.5f, 0.8f));
-            PlaceDecorProp(lab, "Decor_LabBenchR", sprCounter, new Vector3(2.4f, 0.6f, 0f), new Vector2(1.5f, 0.8f));
-            PlaceDecorProp(lab, "Decor_LabShelfTopL", sprBookshelf, new Vector3(-4.4f, 2.6f, 0f), new Vector2(1.3f, 0.8f));
-            PlaceDecorProp(lab, "Decor_LabShelfTopR", sprBookshelf, new Vector3(4.4f, 2.6f, 0f), new Vector2(1.3f, 0.8f));
-            PlaceDecorProp(lab, "Decor_DoorLabToHallway", sprDoor, new Vector3(0f, 3.6f, 0f), null, null, 3);
-
-            // 5. Canteen (12x8): Thảm khu vực ăn uống, quầy phục vụ mở rộng, bàn ăn, tủ đồ
-            PlaceCarpet(canteen, "Decor_CanteenCarpet", sprCarpet, new Vector2(0.5f, -1.3f), new Vector2(5.2f, 2.8f), new Color(0.65f, 0.52f, 0.32f, 0.8f));
-            PlaceDecorProp(canteen, "Decor_CanteenCounterExt", sprCounter, new Vector3(1.6f, 2.0f, 0f), new Vector2(1.8f, 0.8f));
-            PlaceDecorProp(canteen, "Decor_CanteenTable1", sprCounter, new Vector3(-0.6f, -1.8f, 0f), new Vector2(1.6f, 0.8f));
-            PlaceDecorProp(canteen, "Decor_CanteenTable2", sprCounter, new Vector3(2.2f, -1.8f, 0f), new Vector2(1.6f, 0.8f));
-            PlaceDecorProp(canteen, "Decor_CanteenShelfL", sprBookshelf, new Vector3(-4.8f, 2.2f, 0f), new Vector2(1.2f, 0.8f));
-            PlaceDecorProp(canteen, "Decor_CanteenShelfR", sprBookshelf, new Vector3(4.2f, 2.4f, 0f), new Vector2(1.2f, 0.8f));
-            PlaceDecorProp(canteen, "Decor_DoorCanteenToDorm", sprDoor, new Vector3(5.6f, 0f, 0f), null, null, 3);
-
-            // 6. SecretArea (10x8): Thảm trung tâm tối màu, máy trạm & kệ hồ sơ mật
-            PlaceCarpet(secret, "Decor_SecretCarpet", sprCarpet, new Vector2(1.2f, 0f), new Vector2(4.6f, 3.4f), new Color(0.35f, 0.20f, 0.45f, 0.85f));
-            PlaceDecorProp(secret, "Decor_SecretTerminalTop", sprComputer, new Vector3(2.4f, 2.3f, 0f), new Vector2(1.1f, 0.8f), new Color(0.8f, 0.85f, 1f, 1f));
-            PlaceDecorProp(secret, "Decor_SecretTerminalBottom", sprLoopRecord, new Vector3(2.4f, -2.3f, 0f), new Vector2(1.2f, 0.8f), new Color(0.85f, 0.75f, 1f, 1f));
-            PlaceDecorProp(secret, "Decor_SecretShelfTop", sprBookshelf, new Vector3(-1.8f, 2.5f, 0f), new Vector2(1.3f, 0.8f), new Color(0.75f, 0.75f, 0.85f, 1f));
-            PlaceDecorProp(secret, "Decor_SecretShelfBottom", sprBookshelf, new Vector3(-1.8f, -2.5f, 0f), new Vector2(1.3f, 0.8f), new Color(0.75f, 0.75f, 0.85f, 1f));
-            PlaceDecorProp(secret, "Decor_DoorSecretToHallway", sprDoor, new Vector3(-4.6f, 0f, 0f), null, null, 3);
-        }
-
-        private static void PlaceCarpet(Transform parent, string name, Sprite carpetSprite, Vector2 localPos, Vector2 size, Color tint)
-        {
-            GameObject go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = new Vector3(localPos.x, localPos.y, 0f);
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = carpetSprite;
-            sr.drawMode = SpriteDrawMode.Tiled;
-            sr.size = size;
-            sr.color = tint;
-            sr.sortingOrder = 1;
-        }
-
-        private static void PlaceDecorProp(
-            Transform parent,
-            string name,
-            Sprite sprite,
-            Vector3 localPos,
-            Vector2? colliderSize = null,
-            Color? tint = null,
-            int sortingOrder = 5)
-        {
-            GameObject go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPos;
-
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = sprite;
-            sr.sortingOrder = sortingOrder;
-            if (tint.HasValue)
-            {
-                sr.color = tint.Value;
-            }
-
-            if (colliderSize.HasValue)
-            {
-                var col = go.AddComponent<BoxCollider2D>();
-                col.isTrigger = false;
-                col.size = colliderSize.Value;
-            }
-        }
 
         private static Transform CreateAreaRoom(Transform parent, string name, Vector2 center, int width, int height, string floorTileName)
         {
@@ -853,58 +719,21 @@ namespace DeadlineRush.World.Editor
             canvasObj.AddComponent<GraphicRaycaster>();
 
             // HUD
-            var stressRedBorder = CreateStressRedBorder(canvasObj.transform);
-            var hudPanel = CreateUIPanel(canvasObj.transform, "HUD_Panel", new Vector2(0, 1), new Vector2(0, 1), new Vector2(15, -15), new Vector2(360, 195), new Color(0, 0, 0, 0.60f));
+            var hudPanel = CreateUIPanel(canvasObj.transform, "HUD_Panel", new Vector2(0, 1), new Vector2(0, 1), new Vector2(15, -15), new Vector2(360, 150), new Color(0, 0, 0, 0.55f));
             var hud = canvasObj.AddComponent<HUDController>();
-            var clockTxt = CreateUIText(hudPanel.transform, "ClockText", "18:00", new Vector2(10, -8), new Vector2(140, 32), 24);
-            var shortcutTxt = CreateUIText(hudPanel.transform, "ShortcutHintText", "[J] Nhật ký  |  [M] Ký ức  |  [Esc] Tạm dừng", new Vector2(120, -14), new Vector2(232, 22), 11);
-            shortcutTxt.color = new Color(0.75f, 0.82f, 0.92f, 0.9f);
-            shortcutTxt.alignment = TextAlignmentOptions.MidlineRight;
-
-            var progTxt = CreateUIText(hudPanel.transform, "ProgressText", "Tiến độ: 0%", new Vector2(10, -44), new Vector2(150, 22), 14);
-            var progSlider = CreateHUDSlider(hudPanel.transform, "ProgressSlider", new Vector2(165, -48), new Vector2(180, 14), new Color(0.25f, 0.65f, 0.95f, 1f), 0f, 100f, false);
-
-            var engTxt = CreateUIText(hudPanel.transform, "EnergyText", "Energy: 100/100", new Vector2(10, -76), new Vector2(150, 22), 14);
-            var (engSlider, engFill) = CreateHUDSliderWithFill(hudPanel.transform, "EnergySlider", new Vector2(165, -80), new Vector2(180, 14), Color.green, 100f, 100f, false);
-
-            var strTxt = CreateUIText(hudPanel.transform, "StressText", "Stress: 10/100", new Vector2(10, -108), new Vector2(150, 22), 14);
-            var (strSlider, strFill) = CreateHUDSliderWithFill(hudPanel.transform, "StressSlider", new Vector2(165, -112), new Vector2(180, 14), Color.yellow, 10f, 100f, false);
-
-            var exhaustedWarn = CreateUIPanel(hudPanel.transform, "ExhaustedWarning", new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -140), new Vector2(340, 26), new Color(0.7f, 0.1f, 0.1f, 0.85f));
-            var exhaustedTxt = CreateUIText(exhaustedWarn.transform, "WarnText", "CẢNH BÁO: Bạn đang kiệt sức!", new Vector2(8, -2), new Vector2(324, 22), 13);
-            exhaustedTxt.alignment = TextAlignmentOptions.Center;
-            exhaustedTxt.fontStyle = FontStyles.Bold;
-            exhaustedWarn.SetActive(false);
-
-            // Room Name Banner (Top-Center)
-            var roomBannerObj = CreateUIPanel(canvasObj.transform, "RoomNamePanel", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(280, 40), new Color(0.05f, 0.06f, 0.10f, 0.80f));
-            var roomNameTxt = CreateUIText(roomBannerObj.transform, "RoomNameText", "Phòng KTX", Vector2.zero, Vector2.zero, 20);
-            var roomTxtRt = roomNameTxt.GetComponent<RectTransform>();
-            roomTxtRt.anchorMin = Vector2.zero;
-            roomTxtRt.anchorMax = Vector2.one;
-            roomTxtRt.pivot = new Vector2(0.5f, 0.5f);
-            roomTxtRt.offsetMin = new Vector2(12, 4);
-            roomTxtRt.offsetMax = new Vector2(-12, -4);
-            roomNameTxt.alignment = TextAlignmentOptions.Center;
-            roomNameTxt.fontStyle = FontStyles.Bold;
-
+            var clockTxt = CreateUIText(hudPanel.transform, "ClockText", "18:00", new Vector2(10, -10), new Vector2(140, 32), 24);
+            var progTxt = CreateUIText(hudPanel.transform, "ProgressText", "Tiến độ: 0%", new Vector2(10, -48), new Vector2(340, 24), 16);
+            var engTxt = CreateUIText(hudPanel.transform, "EnergyText", "Energy: 100/100", new Vector2(10, -76), new Vector2(340, 24), 16);
+            var strTxt = CreateUIText(hudPanel.transform, "StressText", "Stress: 10/100", new Vector2(10, -104), new Vector2(340, 24), 16);
             var promptObj = CreateUIPanel(canvasObj.transform, "InteractionPrompt", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(360, 44), new Color(0, 0, 0, 0.75f));
             var promptTxt = CreateUIText(promptObj.transform, "PromptText", "E — Tương tác", new Vector2(10, -8), new Vector2(340, 28), 18);
-            var toastObj = CreateUIPanel(canvasObj.transform, "ToastPanel", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -64), new Vector2(560, 48), new Color(0.1f, 0.1f, 0.15f, 0.85f));
+            var toastObj = CreateUIPanel(canvasObj.transform, "ToastPanel", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(560, 50), new Color(0.1f, 0.1f, 0.15f, 0.85f));
             var toastTxt = CreateUIText(toastObj.transform, "ToastText", "", new Vector2(15, -10), new Vector2(530, 30), 16);
 
             SetPrivateField(hud, "clockText", clockTxt);
-            SetPrivateField(hud, "roomNameText", roomNameTxt);
-            SetPrivateField(hud, "progressSlider", progSlider);
             SetPrivateField(hud, "progressText", progTxt);
-            SetPrivateField(hud, "energySlider", engSlider);
             SetPrivateField(hud, "energyText", engTxt);
-            SetPrivateField(hud, "exhaustedWarningObj", exhaustedWarn);
-            SetPrivateField(hud, "energyFillImage", engFill);
-            SetPrivateField(hud, "stressSlider", strSlider);
             SetPrivateField(hud, "stressText", strTxt);
-            SetPrivateField(hud, "stressRedBorderObj", stressRedBorder);
-            SetPrivateField(hud, "stressFillImage", strFill);
             SetPrivateField(hud, "interactionPromptObj", promptObj);
             SetPrivateField(hud, "interactionPromptText", promptTxt);
             SetPrivateField(hud, "toastPanelObj", toastObj);
@@ -947,10 +776,8 @@ namespace DeadlineRush.World.Editor
 
             var btnCode = CreateUIButton(compNormal.transform, "BtnCode", "Code đồ án (+15%)", new Vector2(20, -92), new Vector2(220, 40));
             var btnCloseComp = CreateUIButton(compPanel.transform, "BtnCloseComp", "Đóng", new Vector2(580, -20), new Vector2(110, 36));
-            var attContainer = CreateScrollableListContainer(compNormal.transform, "AttemptList", new Vector2(20, -145), new Vector2(220, 310));
             var attTitle = CreateUIText(compNormal.transform, "AttemptTitle", "ATTEMPT", new Vector2(260, -145), new Vector2(440, 28), 18);
             var attBody = CreateUIText(compNormal.transform, "AttemptBody", "", new Vector2(260, -180), new Vector2(440, 270), 14);
-            attBody.textWrappingMode = TextWrappingModes.Normal;
             var btnSubmit = CreateUIButton(compFinal.transform, "BtnSubmit", "Nộp đồ án", new Vector2(40, -180), new Vector2(240, 50));
             var btnDelete = CreateUIButton(compFinal.transform, "BtnDelete", "Xóa bản sao & Ngắt kết nối", new Vector2(320, -180), new Vector2(340, 50));
             compPanel.SetActive(false);
@@ -962,8 +789,6 @@ namespace DeadlineRush.World.Editor
             SetPrivateField(compUi, "submissionSuccessfulBanner", compBanner);
             SetPrivateField(compUi, "codeButton", btnCode);
             SetPrivateField(compUi, "codeActionDef", codeActionDef);
-            SetPrivateField(compUi, "attemptListContainer", attContainer);
-            SetPrivateField(compUi, "attemptListItemPrefab", uiListItemPrefab);
             SetPrivateField(compUi, "attemptTitleText", attTitle);
             SetPrivateField(compUi, "attemptContentText", attBody);
             SetPrivateField(compUi, "submitProjectButton", btnSubmit);
@@ -995,19 +820,12 @@ namespace DeadlineRush.World.Editor
             SetPrivateField(keypadUi, "submitButton", kpSubmit);
             SetPrivateField(keypadUi, "closeButton", kpClose);
 
-            // DialogueRunner (Khung chat hội thoại)
+            // DialogueRunner
             var dlgRunner = canvasObj.AddComponent<DialogueRunner>();
-            var dlgPanel = CreateUIPanel(canvasObj.transform, "DialoguePanel", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 28), new Vector2(780, 250), new Color(0.05f, 0.06f, 0.10f, 0.94f));
-            var dlgHeader = CreateUIPanel(dlgPanel.transform, "SpeakerHeader", new Vector2(0, 1), new Vector2(0, 1), new Vector2(16, -12), new Vector2(260, 30), new Color(0.16f, 0.24f, 0.38f, 0.95f));
-            var spkTxt = CreateUIText(dlgHeader.transform, "Speaker", "", new Vector2(10, -3), new Vector2(240, 24), 16);
-            spkTxt.fontStyle = FontStyles.Bold;
-            spkTxt.color = new Color(0.55f, 0.90f, 1f, 1f);
-            var dlgHintTxt = CreateUIText(dlgPanel.transform, "ChatHint", "[W/S] Chọn  |  [E / Enter / Click] Tiếp tục  |  [Esc] Đóng", new Vector2(290, -15), new Vector2(470, 22), 12);
-            dlgHintTxt.alignment = TextAlignmentOptions.MidlineRight;
-            dlgHintTxt.color = new Color(0.70f, 0.78f, 0.88f, 0.9f);
-            var cntTxt = CreateUIText(dlgPanel.transform, "Content", "", new Vector2(20, -48), new Vector2(740, 76), 16);
-            cntTxt.textWrappingMode = TextWrappingModes.Normal;
-            var dlgChoices = CreateScrollableListContainer(dlgPanel.transform, "ChoicesContainer", new Vector2(20, -128), new Vector2(740, 110));
+            var dlgPanel = CreateUIPanel(canvasObj.transform, "DialoguePanel", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(760, 200), new Color(0.05f, 0.05f, 0.08f, 0.92f));
+            var spkTxt = CreateUIText(dlgPanel.transform, "Speaker", "", new Vector2(20, -12), new Vector2(720, 28), 18);
+            var cntTxt = CreateUIText(dlgPanel.transform, "Content", "", new Vector2(20, -45), new Vector2(720, 75), 16);
+            var dlgChoices = CreateVerticalListContainer(dlgPanel.transform, "ChoicesContainer", new Vector2(20, -125), new Vector2(720, 65));
             dlgPanel.SetActive(false);
             SetPrivateField(dlgRunner, "dialoguePanel", dlgPanel);
             SetPrivateField(dlgRunner, "speakerLabel", spkTxt);
@@ -1035,7 +853,7 @@ namespace DeadlineRush.World.Editor
             var jMinorBtn = CreateUIButton(jPanel.transform, "BtnMinorTab", "Manh mối Phụ", new Vector2(210, -20), new Vector2(180, 36));
             var jCloseBtn = CreateUIButton(jPanel.transform, "BtnCloseJournal", "Đóng", new Vector2(560, -20), new Vector2(100, 36));
             var jSummary = CreateUIText(jPanel.transform, "JournalSummary", "", new Vector2(20, -64), new Vector2(640, 26), 14);
-            var jList = CreateScrollableListContainer(jPanel.transform, "JournalList", new Vector2(20, -96), new Vector2(240, 320));
+            var jList = CreateVerticalListContainer(jPanel.transform, "JournalList", new Vector2(20, -96), new Vector2(240, 320));
             var jTitle = CreateUIText(jPanel.transform, "ClueTitle", "", new Vector2(280, -96), new Vector2(380, 30), 18);
             var jDesc = CreateUIText(jPanel.transform, "ClueDesc", "", new Vector2(280, -135), new Vector2(380, 180), 15);
             var jHint = CreateUIText(jPanel.transform, "ClueHint", "", new Vector2(280, -325), new Vector2(380, 80), 14);
@@ -1055,12 +873,10 @@ namespace DeadlineRush.World.Editor
             var mPanel = CreateCenteredPanel(canvasObj.transform, "MemoryPanel", new Vector2(680, 440));
             var mSummary = CreateUIText(mPanel.transform, "MemorySummary", "", new Vector2(20, -20), new Vector2(500, 30), 16);
             var mCloseBtn = CreateUIButton(mPanel.transform, "BtnCloseMemory", "Đóng", new Vector2(560, -20), new Vector2(100, 36));
-            var mGrid = CreateScrollableListContainer(mPanel.transform, "MemoryGrid", new Vector2(20, -64), new Vector2(220, 350));
+            var mGrid = CreateVerticalListContainer(mPanel.transform, "MemoryGrid", new Vector2(20, -64), new Vector2(220, 350));
             var mTitle = CreateUIText(mPanel.transform, "MemTitle", "", new Vector2(260, -64), new Vector2(400, 30), 18);
-            mTitle.textWrappingMode = TextWrappingModes.Normal;
             var mTime = CreateUIText(mPanel.transform, "MemTime", "", new Vector2(260, -100), new Vector2(400, 24), 13);
             var mBody = CreateUIText(mPanel.transform, "MemBody", "", new Vector2(260, -130), new Vector2(400, 280), 14);
-            mBody.textWrappingMode = TextWrappingModes.Normal;
             mPanel.SetActive(false);
             SetPrivateField(memoryUi, "memoryPanel", mPanel);
             SetPrivateField(memoryUi, "attemptGridContainer", mGrid);
@@ -1073,407 +889,17 @@ namespace DeadlineRush.World.Editor
 
             // EndingUI
             var endingUi = canvasObj.AddComponent<EndingUI>();
-            var endPanel = CreateCenteredPanel(canvasObj.transform, "EndingPanel", new Vector2(720, 480));
-            var endTitle = CreateUIText(endPanel.transform, "EndTitle", "ENDING", new Vector2(24, -22), new Vector2(672, 40), 26);
-            endTitle.fontStyle = FontStyles.Bold;
-            var endSub = CreateUIText(endPanel.transform, "EndSub", "", new Vector2(24, -68), new Vector2(672, 30), 18);
-            endSub.color = new Color(0.85f, 0.90f, 0.98f, 1f);
-            var endDesc = CreateUIText(endPanel.transform, "EndDesc", "", new Vector2(24, -108), new Vector2(672, 185), 16);
-            endDesc.textWrappingMode = TextWrappingModes.Normal;
-            var endDetails = CreateUIText(endPanel.transform, "EndDetails", "", new Vector2(24, -305), new Vector2(672, 90), 15);
-            endDetails.textWrappingMode = TextWrappingModes.Normal;
-            endDetails.color = new Color(0.95f, 0.85f, 0.45f, 1f);
-            var btnAgain = CreateUIButton(endPanel.transform, "BtnPlayAgain", "Chơi lại", new Vector2(260, -412), new Vector2(200, 44));
+            var endPanel = CreateCenteredPanel(canvasObj.transform, "EndingPanel", new Vector2(640, 400));
+            var endTitle = CreateUIText(endPanel.transform, "EndTitle", "ENDING", new Vector2(20, -20), new Vector2(600, 40), 28);
+            var endSub = CreateUIText(endPanel.transform, "EndSub", "", new Vector2(20, -70), new Vector2(600, 30), 18);
+            var endDesc = CreateUIText(endPanel.transform, "EndDesc", "", new Vector2(20, -110), new Vector2(600, 190), 16);
+            var btnAgain = CreateUIButton(endPanel.transform, "BtnPlayAgain", "Chơi lại", new Vector2(220, -330), new Vector2(200, 44));
             endPanel.SetActive(false);
             SetPrivateField(endingUi, "endingPanel", endPanel);
             SetPrivateField(endingUi, "endingTitleText", endTitle);
             SetPrivateField(endingUi, "endingSubtitleText", endSub);
             SetPrivateField(endingUi, "endingDescriptionText", endDesc);
-            SetPrivateField(endingUi, "endingDetailsText", endDetails);
             SetPrivateField(endingUi, "playAgainButton", btnAgain);
-
-            // CluePopupUI (hiển thị hình ảnh + thông tin chi tiết khi thu thập manh mối)
-            var cluePopupUi = canvasObj.AddComponent<CluePopupUI>();
-            var cluePanel = CreateCenteredPanel(canvasObj.transform, "CluePopupPanel", new Vector2(640, 360));
-            var clueImgFrame = CreateUIPanel(cluePanel.transform, "ClueImageFrame", new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -28), new Vector2(180, 180), new Color(0.14f, 0.16f, 0.22f, 1f));
-            var clueImgObj = new GameObject("ClueImage", typeof(RectTransform), typeof(Image));
-            clueImgObj.transform.SetParent(clueImgFrame.transform, false);
-            var clueImgRt = clueImgObj.GetComponent<RectTransform>();
-            clueImgRt.anchorMin = Vector2.zero;
-            clueImgRt.anchorMax = Vector2.one;
-            clueImgRt.offsetMin = new Vector2(14, 14);
-            clueImgRt.offsetMax = new Vector2(-14, -14);
-            var clueImg = clueImgObj.GetComponent<Image>();
-            clueImg.preserveAspect = true;
-
-            var clueTypeTxt = CreateUIText(cluePanel.transform, "ClueTypeBadge", "MANH MỐI", new Vector2(224, -28), new Vector2(392, 26), 14);
-            clueTypeTxt.fontStyle = FontStyles.Bold;
-            var clueTitleTxt = CreateUIText(cluePanel.transform, "ClueTitle", "", new Vector2(224, -58), new Vector2(392, 34), 22);
-            clueTitleTxt.fontStyle = FontStyles.Bold;
-            var clueDescTxt = CreateUIText(cluePanel.transform, "ClueDesc", "", new Vector2(224, -100), new Vector2(392, 145), 16);
-            clueDescTxt.textWrappingMode = TextWrappingModes.Normal;
-            var clueHintTxt = CreateUIText(cluePanel.transform, "ClueHint", "", new Vector2(24, -225), new Vector2(592, 54), 14);
-            clueHintTxt.textWrappingMode = TextWrappingModes.Normal;
-            clueHintTxt.color = new Color(0.75f, 0.85f, 0.95f, 1f);
-            var btnCloseClue = CreateUIButton(cluePanel.transform, "BtnCloseClue", "Đã hiểu (E / Esc)", new Vector2(210, -294), new Vector2(220, 42));
-            cluePanel.SetActive(false);
-
-            SetPrivateField(cluePopupUi, "popupPanel", cluePanel);
-            SetPrivateField(cluePopupUi, "clueImage", clueImg);
-            SetPrivateField(cluePopupUi, "clueTypeText", clueTypeTxt);
-            SetPrivateField(cluePopupUi, "clueTitleText", clueTitleTxt);
-            SetPrivateField(cluePopupUi, "clueDescriptionText", clueDescTxt);
-            SetPrivateField(cluePopupUi, "clueHintText", clueHintTxt);
-            SetPrivateField(cluePopupUi, "closeButton", btnCloseClue);
-
-            var sprFallback = LoadSprite($"{ArtRoot}/UI/icon_interact_e.png");
-            var clueEntries = new List<CluePopupUI.ClueSpriteEntry>
-            {
-                new CluePopupUI.ClueSpriteEntry { clueId = ClueSystem.CluePasscode, sprite = LoadSprite($"{ArtRoot}/Props/prop_door.png"), tint = Color.white },
-                new CluePopupUI.ClueSpriteEntry { clueId = ClueSystem.ClueAttemptData, sprite = LoadSprite($"{ArtRoot}/Props/prop_computer.png"), tint = Color.white },
-                new CluePopupUI.ClueSpriteEntry { clueId = ClueSystem.ClueLoopRecord, sprite = LoadSprite($"{ArtRoot}/Props/prop_loop_record.png"), tint = Color.white },
-                new CluePopupUI.ClueSpriteEntry { clueId = ClueSystem.ClueMinor01, sprite = LoadSprite($"{ArtRoot}/Tiles/tile_carpet.png"), tint = new Color(0.95f, 0.9f, 0.7f, 1f) },
-                new CluePopupUI.ClueSpriteEntry { clueId = ClueSystem.ClueMinor02, sprite = LoadSprite($"{ArtRoot}/Characters/npc_idle_down.png"), tint = new Color(0.85f, 0.8f, 0.75f, 1f) },
-                new CluePopupUI.ClueSpriteEntry { clueId = ClueSystem.ClueMinor03, sprite = LoadSprite($"{ArtRoot}/Props/prop_computer.png"), tint = new Color(1f, 0.65f, 0.65f, 1f) },
-                new CluePopupUI.ClueSpriteEntry { clueId = ClueSystem.ClueMinor04, sprite = LoadSprite($"{ArtRoot}/Characters/npc_idle_down.png"), tint = Color.white },
-                new CluePopupUI.ClueSpriteEntry { clueId = ClueSystem.ClueMinor05, sprite = LoadSprite($"{ArtRoot}/Tiles/tile_wall.png"), tint = new Color(0.9f, 0.75f, 0.75f, 1f) },
-                new CluePopupUI.ClueSpriteEntry { clueId = ClueSystem.ClueMinor06, sprite = LoadSprite($"{ArtRoot}/Props/prop_phone.png"), tint = new Color(0.7f, 0.95f, 1f, 1f) },
-            };
-            cluePopupUi.ConfigureVisuals(sprFallback, clueEntries);
-
-            // PauseMenuUI & SettingsUI (Esc trong gameplay)
-            var pauseUi = canvasObj.AddComponent<PauseMenuUI>();
-            var pausePanel = CreateCenteredPanel(canvasObj.transform, "PauseMenuPanel", new Vector2(360, 300));
-            var pauseTitle = CreateUIText(pausePanel.transform, "PauseTitle", "TẠM DỪNG", new Vector2(20, -24), new Vector2(320, 36), 24);
-            pauseTitle.alignment = TextAlignmentOptions.Center;
-            pauseTitle.fontStyle = FontStyles.Bold;
-            var btnResume = CreateUIButton(pausePanel.transform, "BtnResume", "Tiếp tục", new Vector2(60, -90), new Vector2(240, 44));
-            var btnPauseSettings = CreateUIButton(pausePanel.transform, "BtnPauseSettings", "Cài đặt", new Vector2(60, -150), new Vector2(240, 44));
-            var btnReturnMenu = CreateUIButton(pausePanel.transform, "BtnReturnMenu", "Về Menu chính", new Vector2(60, -210), new Vector2(240, 44));
-            pausePanel.SetActive(false);
-
-            SetPrivateField(pauseUi, "pausePanel", pausePanel);
-            SetPrivateField(pauseUi, "resumeButton", btnResume);
-            SetPrivateField(pauseUi, "settingsButton", btnPauseSettings);
-            SetPrivateField(pauseUi, "returnToMenuButton", btnReturnMenu);
-
-            CreateSettingsPanel(canvasObj);
-
-            // Lưu Prefab GameplayUI_Canvas vào Assets/_Project/Prefabs/UI/
-            PrefabUtility.SaveAsPrefabAsset(canvasObj, $"{UIPrefabsRoot}/PRE_GameplayUICanvas.prefab");
-        }
-
-        private static void BuildMainMenuScene(GameObject uiListItemPrefab)
-        {
-            Scene menuScene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-
-            GameObject camObj = new GameObject("Main Camera");
-            camObj.tag = "MainCamera";
-            Camera cam = camObj.AddComponent<Camera>();
-            cam.orthographic = true;
-            cam.orthographicSize = 5f;
-            cam.backgroundColor = new Color(0.04f, 0.05f, 0.08f, 1f);
-            camObj.transform.position = new Vector3(0f, 0f, -10f);
-            camObj.AddComponent<AudioListener>();
-            camObj.AddComponent<UniversalAdditionalCameraData>();
-
-            GameObject gmObj = new GameObject("GameManager");
-            gmObj.AddComponent<GameManager>();
-
-            GameObject esObj = new GameObject("EventSystem");
-            esObj.AddComponent<EventSystem>();
-            esObj.AddComponent<InputSystemUIInputModule>();
-
-            GameObject canvasObj = new GameObject("MainMenu_Canvas");
-            Canvas canvas = canvasObj.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 50;
-            var scaler = canvasObj.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280, 720);
-            canvasObj.AddComponent<GraphicRaycaster>();
-
-            var mainMenuUi = canvasObj.AddComponent<MainMenuUI>();
-            var menuPanel = CreateCenteredPanel(canvasObj.transform, "MainMenuPanel", new Vector2(520, 450));
-            var titleTxt = CreateUIText(menuPanel.transform, "GameTitle", "THE DEADLINE RUSH", new Vector2(20, -32), new Vector2(480, 48), 32);
-            titleTxt.alignment = TextAlignmentOptions.Center;
-            titleTxt.fontStyle = FontStyles.Bold;
-            titleTxt.color = new Color(0.35f, 0.90f, 1.0f, 1f);
-
-            var subTxt = CreateUIText(menuPanel.transform, "GameSubtitle", "18:00 — 23:59  |  Vòng lặp chạy đồ án", new Vector2(20, -86), new Vector2(480, 28), 16);
-            subTxt.alignment = TextAlignmentOptions.Center;
-            subTxt.color = new Color(0.75f, 0.80f, 0.90f, 1f);
-
-            // QUY TẮC BẮT BUỘC: Tuyệt đối KHÔNG có nút Continue
-            var btnNewGame = CreateUIButton(menuPanel.transform, "BtnNewGame", "Bắt đầu mới (New Game)", new Vector2(120, -145), new Vector2(280, 46));
-            var btnMemory = CreateUIButton(menuPanel.transform, "BtnMemory", "Ký ức (ATTEMPT)", new Vector2(120, -206), new Vector2(280, 46));
-            var btnSettings = CreateUIButton(menuPanel.transform, "BtnSettings", "Cài đặt (Settings)", new Vector2(120, -267), new Vector2(280, 46));
-            var btnExit = CreateUIButton(menuPanel.transform, "BtnExit", "Thoát (Exit)", new Vector2(120, -328), new Vector2(280, 46));
-
-            SetPrivateField(mainMenuUi, "menuPanel", menuPanel);
-            SetPrivateField(mainMenuUi, "newGameButton", btnNewGame);
-            SetPrivateField(mainMenuUi, "memoryButton", btnMemory);
-            SetPrivateField(mainMenuUi, "settingsButton", btnSettings);
-            SetPrivateField(mainMenuUi, "exitButton", btnExit);
-
-            CreateMemoryPanel(canvasObj, uiListItemPrefab);
-            CreateSettingsPanel(canvasObj);
-
-            PrefabUtility.SaveAsPrefabAsset(canvasObj, $"{UIPrefabsRoot}/PRE_MainMenuCanvas.prefab");
-            EditorSceneManager.SaveScene(menuScene, MainMenuScenePath);
-        }
-
-        private static MemoryUI CreateMemoryPanel(GameObject canvasObj, GameObject uiListItemPrefab)
-        {
-            var memoryUi = canvasObj.AddComponent<MemoryUI>();
-            var mPanel = CreateCenteredPanel(canvasObj.transform, "MemoryPanel", new Vector2(680, 440));
-            var mSummary = CreateUIText(mPanel.transform, "MemorySummary", "", new Vector2(20, -20), new Vector2(500, 30), 16);
-            var mCloseBtn = CreateUIButton(mPanel.transform, "BtnCloseMemory", "Đóng", new Vector2(560, -20), new Vector2(100, 36));
-            var mGrid = CreateScrollableListContainer(mPanel.transform, "MemoryGrid", new Vector2(20, -64), new Vector2(220, 350));
-            var mTitle = CreateUIText(mPanel.transform, "MemTitle", "", new Vector2(260, -64), new Vector2(400, 30), 18);
-            mTitle.textWrappingMode = TextWrappingModes.Normal;
-            var mTime = CreateUIText(mPanel.transform, "MemTime", "", new Vector2(260, -100), new Vector2(400, 24), 13);
-            var mBody = CreateUIText(mPanel.transform, "MemBody", "", new Vector2(260, -130), new Vector2(400, 280), 14);
-            mBody.textWrappingMode = TextWrappingModes.Normal;
-            mPanel.SetActive(false);
-
-            SetPrivateField(memoryUi, "memoryPanel", mPanel);
-            SetPrivateField(memoryUi, "attemptGridContainer", mGrid);
-            SetPrivateField(memoryUi, "attemptButtonPrefab", uiListItemPrefab);
-            SetPrivateField(memoryUi, "statsSummaryText", mSummary);
-            SetPrivateField(memoryUi, "selectedAttemptTitleText", mTitle);
-            SetPrivateField(memoryUi, "selectedAttemptTimestampText", mTime);
-            SetPrivateField(memoryUi, "selectedAttemptContentText", mBody);
-            SetPrivateField(memoryUi, "closeButton", mCloseBtn);
-            return memoryUi;
-        }
-
-        private static void UpdateBuildSettingsScenes()
-        {
-            EditorBuildSettings.scenes = new[]
-            {
-                new EditorBuildSettingsScene(MainMenuScenePath, true),
-                new EditorBuildSettingsScene(GameScenePath, true)
-            };
-        }
-
-        private static SettingsUI CreateSettingsPanel(GameObject canvasObj)
-        {
-            var settingsUi = canvasObj.AddComponent<SettingsUI>();
-            var settingsPanel = CreateCenteredPanel(canvasObj.transform, "SettingsPanel", new Vector2(440, 320));
-            var title = CreateUIText(settingsPanel.transform, "SettingsTitle", "CÀI ĐẶT", new Vector2(20, -20), new Vector2(400, 34), 22);
-            title.alignment = TextAlignmentOptions.Center;
-            title.fontStyle = FontStyles.Bold;
-
-            CreateUIText(settingsPanel.transform, "MusicLabel", "Nhạc nền (Music)", new Vector2(24, -76), new Vector2(160, 24), 15);
-            var (musicSlider, _) = CreateHUDSliderWithFill(settingsPanel.transform, "MusicSlider", new Vector2(195, -80), new Vector2(215, 16), new Color(0.35f, 0.8f, 1f, 1f), 0.8f, 1f);
-
-            CreateUIText(settingsPanel.transform, "SfxLabel", "Hiệu ứng (SFX)", new Vector2(24, -124), new Vector2(160, 24), 15);
-            var (sfxSlider, _) = CreateHUDSliderWithFill(settingsPanel.transform, "SfxSlider", new Vector2(195, -128), new Vector2(215, 16), new Color(0.35f, 0.8f, 1f, 1f), 0.8f, 1f);
-
-            CreateUIText(settingsPanel.transform, "BrightLabel", "Độ sáng", new Vector2(24, -172), new Vector2(160, 24), 15);
-            var (brightSlider, _) = CreateHUDSliderWithFill(settingsPanel.transform, "BrightnessSlider", new Vector2(195, -176), new Vector2(215, 16), new Color(0.95f, 0.85f, 0.45f, 1f), 1.0f, 1.5f);
-
-            var btnBack = CreateUIButton(settingsPanel.transform, "BtnBackSettings", "Quay lại", new Vector2(120, -245), new Vector2(200, 42));
-            settingsPanel.SetActive(false);
-
-            SetPrivateField(settingsUi, "settingsPanel", settingsPanel);
-            SetPrivateField(settingsUi, "musicVolumeSlider", musicSlider);
-            SetPrivateField(settingsUi, "sfxVolumeSlider", sfxSlider);
-            SetPrivateField(settingsUi, "brightnessSlider", brightSlider);
-            SetPrivateField(settingsUi, "backButton", btnBack);
-            return settingsUi;
-        }
-
-        private static GameObject CreateStressRedBorder(Transform canvasTransform)
-        {
-            var border = new GameObject("StressRedBorder", typeof(RectTransform));
-            border.transform.SetParent(canvasTransform, false);
-            var rt = border.GetComponent<RectTransform>();
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
-
-            Color edgeColor = new Color(0.9f, 0.1f, 0.1f, 0.45f);
-            float t = 12f;
-            CreateEdgeBar(border.transform, "Top", new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -t), Vector2.zero, edgeColor);
-            CreateEdgeBar(border.transform, "Bottom", new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, t), edgeColor);
-            CreateEdgeBar(border.transform, "Left", new Vector2(0, 0), new Vector2(0, 1), Vector2.zero, new Vector2(t, 0), edgeColor);
-            CreateEdgeBar(border.transform, "Right", new Vector2(1, 0), new Vector2(1, 1), new Vector2(-t, 0), Vector2.zero, edgeColor);
-            border.SetActive(false);
-            return border;
-        }
-
-        private static void CreateEdgeBar(Transform parent, string name, Vector2 aMin, Vector2 aMax, Vector2 oMin, Vector2 oMax, Color col)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(parent, false);
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = aMin;
-            rt.anchorMax = aMax;
-            rt.offsetMin = oMin;
-            rt.offsetMax = oMax;
-            var img = go.GetComponent<Image>();
-            img.color = col;
-            img.raycastTarget = false;
-        }
-
-        private static Slider CreateHUDSlider(Transform parent, string name, Vector2 topLeftOffset, Vector2 size, Color fillColor, float initialVal, float maxVal = 100f, bool interactive = true)
-        {
-            var (slider, _) = CreateHUDSliderWithFill(parent, name, topLeftOffset, size, fillColor, initialVal, maxVal, interactive);
-            return slider;
-        }
-
-        private static (Slider slider, Image fillImage) CreateHUDSliderWithFill(
-            Transform parent,
-            string name,
-            Vector2 topLeftOffset,
-            Vector2 size,
-            Color fillColor,
-            float initialVal,
-            float maxVal = 100f,
-            bool interactive = true)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Slider));
-            go.transform.SetParent(parent, false);
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0f, 1f);
-            rt.anchorMax = new Vector2(0f, 1f);
-            rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = topLeftOffset;
-            rt.sizeDelta = size;
-
-            var bg = new GameObject("Background", typeof(RectTransform), typeof(Image));
-            bg.transform.SetParent(go.transform, false);
-            var bgRt = bg.GetComponent<RectTransform>();
-            bgRt.anchorMin = Vector2.zero;
-            bgRt.anchorMax = Vector2.one;
-            bgRt.offsetMin = Vector2.zero;
-            bgRt.offsetMax = Vector2.zero;
-            var bgImg = bg.GetComponent<Image>();
-            bgImg.color = new Color(0.15f, 0.16f, 0.20f, 0.9f);
-            bgImg.raycastTarget = interactive;
-
-            var fillArea = new GameObject("Fill Area", typeof(RectTransform));
-            fillArea.transform.SetParent(go.transform, false);
-            var faRt = fillArea.GetComponent<RectTransform>();
-            faRt.anchorMin = Vector2.zero;
-            faRt.anchorMax = Vector2.one;
-            faRt.offsetMin = new Vector2(2, 2);
-            faRt.offsetMax = new Vector2(-2, -2);
-
-            var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
-            fill.transform.SetParent(fillArea.transform, false);
-            var fRt = fill.GetComponent<RectTransform>();
-            fRt.anchorMin = Vector2.zero;
-            fRt.anchorMax = Vector2.one;
-            fRt.offsetMin = Vector2.zero;
-            fRt.offsetMax = Vector2.zero;
-            var fillImg = fill.GetComponent<Image>();
-            fillImg.color = fillColor;
-            fillImg.raycastTarget = interactive;
-
-            var slider = go.GetComponent<Slider>();
-            slider.minValue = 0f;
-            slider.maxValue = maxVal;
-            slider.value = initialVal;
-            slider.fillRect = fRt;
-            slider.targetGraphic = fillImg;
-            slider.direction = Slider.Direction.LeftToRight;
-            slider.interactable = interactive;
-            if (!interactive)
-            {
-                slider.navigation = new Navigation { mode = Navigation.Mode.None };
-            }
-            return (slider, fillImg);
-        }
-
-        private static AnimatorController CreateWalkAnimatorController(string controllerPath, string clipPrefix)
-        {
-            if (File.Exists(controllerPath))
-            {
-                AssetDatabase.DeleteAsset(controllerPath);
-            }
-
-            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
-            controller.AddParameter("MoveX", AnimatorControllerParameterType.Float);
-            controller.AddParameter("MoveY", AnimatorControllerParameterType.Float);
-            controller.AddParameter("IsMoving", AnimatorControllerParameterType.Bool);
-
-            var rootSm = controller.layers[0].stateMachine;
-            var blendTree = new BlendTree
-            {
-                name = "WalkBlendTree",
-                blendType = BlendTreeType.SimpleDirectional2D,
-                blendParameter = "MoveX",
-                blendParameterY = "MoveY",
-                useAutomaticThresholds = false
-            };
-            AssetDatabase.AddObjectToAsset(blendTree, controller);
-
-            var clipDown = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{AnimationsRoot}/{clipPrefix}_down.anim");
-            var clipLeft = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{AnimationsRoot}/{clipPrefix}_left.anim");
-            var clipRight = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{AnimationsRoot}/{clipPrefix}_right.anim");
-            var clipUp = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{AnimationsRoot}/{clipPrefix}_up.anim");
-
-            if (clipDown != null) blendTree.AddChild(clipDown, new Vector2(0f, -1f));
-            if (clipLeft != null) blendTree.AddChild(clipLeft, new Vector2(-1f, 0f));
-            if (clipRight != null) blendTree.AddChild(clipRight, new Vector2(1f, 0f));
-            if (clipUp != null) blendTree.AddChild(clipUp, new Vector2(0f, 1f));
-
-            var walkState = rootSm.AddState("Walk");
-            walkState.motion = blendTree;
-            rootSm.defaultState = walkState;
-
-            EditorUtility.SetDirty(controller);
-            return controller;
-        }
-
-        private static Transform CreateScrollableListContainer(Transform parent, string name, Vector2 topLeftOffset, Vector2 size)
-        {
-            var scrollGo = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(RectMask2D), typeof(ScrollRect));
-            scrollGo.transform.SetParent(parent, false);
-            var scrollRt = scrollGo.GetComponent<RectTransform>();
-            scrollRt.anchorMin = new Vector2(0f, 1f);
-            scrollRt.anchorMax = new Vector2(0f, 1f);
-            scrollRt.pivot = new Vector2(0f, 1f);
-            scrollRt.anchoredPosition = topLeftOffset;
-            scrollRt.sizeDelta = size;
-
-            var bgImg = scrollGo.GetComponent<Image>();
-            bgImg.color = new Color(0.05f, 0.06f, 0.09f, 0.75f);
-
-            var contentGo = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
-            contentGo.transform.SetParent(scrollGo.transform, false);
-            var contentRt = contentGo.GetComponent<RectTransform>();
-            contentRt.anchorMin = new Vector2(0f, 1f);
-            contentRt.anchorMax = new Vector2(1f, 1f);
-            contentRt.pivot = new Vector2(0.5f, 1f);
-            contentRt.anchoredPosition = Vector2.zero;
-            contentRt.sizeDelta = Vector2.zero;
-
-            var layout = contentGo.GetComponent<VerticalLayoutGroup>();
-            layout.spacing = 4f;
-            layout.padding = new RectOffset(4, 4, 4, 4);
-            layout.childForceExpandWidth = true;
-            layout.childForceExpandHeight = false;
-            layout.childControlWidth = true;
-            layout.childControlHeight = false;
-
-            var fitter = contentGo.GetComponent<ContentSizeFitter>();
-            fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-            var scroll = scrollGo.GetComponent<ScrollRect>();
-            scroll.horizontal = false;
-            scroll.vertical = true;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = 25f;
-            scroll.viewport = scrollRt;
-            scroll.content = contentRt;
-
-            return contentGo.transform;
         }
 
         private static Transform CreateVerticalListContainer(Transform parent, string name, Vector2 topLeftOffset, Vector2 size)

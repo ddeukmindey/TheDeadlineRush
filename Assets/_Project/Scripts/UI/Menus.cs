@@ -1,6 +1,5 @@
 // ============================================================================
-// Menus.cs — Hệ thống Menu chính (M10)
-// MainMenuUI (TUYỆT ĐỐI KHÔNG CÓ NÚT CONTINUE)
+// Menus.cs — Giao diện menu chính
 // ============================================================================
 
 using UnityEngine;
@@ -10,7 +9,6 @@ using DeadlineRush.Core;
 
 namespace DeadlineRush.UI
 {
-    // ─── 1. MainMenuUI ────────────────────────────────────────────────────────
     /// <summary>
     /// Giao diện Menu chính.
     /// QUY TẮC BẮT BUỘC: Tuyệt đối không tạo nút Continue / Checkpoint.
@@ -27,6 +25,9 @@ namespace DeadlineRush.UI
         [SerializeField] private Button memoryButton;
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button exitButton;
+
+        [Header("Scene Navigation")]
+        [SerializeField] private string gameSceneName = "Game";
 
         private void Awake()
         {
@@ -56,32 +57,42 @@ namespace DeadlineRush.UI
         public void OnNewGameClicked()
         {
             Debug.Log("[MainMenuUI] New Game clicked. Starting fresh run...");
-            Close();
 
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.StartNewRun();
             }
 
-            if (SceneManager.GetActiveScene().name != "Game" && Application.CanStreamedLevelBeLoaded("Game"))
+            if (SceneManager.GetActiveScene().name != gameSceneName)
             {
-                SceneManager.LoadScene("Game");
+                SceneManager.LoadScene(gameSceneName);
+                return;
             }
+
+            Close();
         }
 
         public void OnMemoryClicked()
         {
-            if (MemoryUI.Instance != null)
+            MemoryUI memory = MemoryUI.Instance != null
+                ? MemoryUI.Instance
+                : FindAnyObjectByType<MemoryUI>(FindObjectsInactive.Include);
+
+            if (memory != null)
             {
-                MemoryUI.Instance.OpenMemory();
+                memory.OpenMemory();
+            }
+            else
+            {
+                Debug.LogWarning("[MainMenuUI] MemoryUI not found in scene.");
             }
         }
 
         public void OnSettingsClicked()
         {
-            var settings = SettingsUI.Instance != null
+            SettingsUI settings = SettingsUI.Instance != null
                 ? SettingsUI.Instance
-                : FindFirstObjectByType<SettingsUI>(FindObjectsInactive.Include);
+                : FindAnyObjectByType<SettingsUI>(FindObjectsInactive.Include);
 
             if (settings != null)
             {

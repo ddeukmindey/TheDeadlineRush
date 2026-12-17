@@ -4,7 +4,6 @@
 // ============================================================================
 
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -24,7 +23,15 @@ namespace DeadlineRush.UI
         [Header("Main Panels")]
         [SerializeField] private GameObject computerPanel;
         [SerializeField] private GameObject normalTabPanel;
+        [SerializeField] private GameObject attemptTabPanel;
         [SerializeField] private GameObject finalChoicePanel;
+
+        [Header("Computer Tabs")]
+        [SerializeField] private Button codeTabButton;
+        [SerializeField] private Button attemptTabButton;
+        [SerializeField] private TextMeshProUGUI codeDisplayText;
+        [SerializeField, TextArea(6, 18)] private string initialCodeDisplayText =
+            "// PROJECT_CODE.C\n// Project Progress: 0%\n// Deadline: 23:59\n\n// Start coding...";
 
         [Header("Project Progress Display")]
         [SerializeField] private Slider progressSlider;
@@ -36,9 +43,11 @@ namespace DeadlineRush.UI
         [SerializeField] private ActionDefinition codeActionDef; // ScriptableObject nếu có
 
         [Header("ATTEMPT Viewer")]
+        [SerializeField] private GameObject attemptListPanel;
         [SerializeField] private Transform attemptListContainer;
         [SerializeField] private GameObject attemptListItemPrefab;
         [SerializeField] private TextMeshProUGUI attemptTitleText;
+        [SerializeField] private GameObject attemptBodyPanel;
         [SerializeField] private TextMeshProUGUI attemptContentText;
 
         [Header("Final Choice (23:50 - 23:59)")]
@@ -51,6 +60,8 @@ namespace DeadlineRush.UI
         public bool IsOpen { get; private set; }
         public bool IsInFinalChoice { get; private set; }
         private int _currentSelectedAttempt = 1;
+        private bool _isAttemptTabSelected;
+        private bool _hasSelectedAttempt;
 
         private void Awake()
         {
@@ -61,13 +72,25 @@ namespace DeadlineRush.UI
             }
             Instance = this;
 
+            ResolveSceneReferences();
+
             if (computerPanel != null) computerPanel.SetActive(false);
             if (finalChoicePanel != null) finalChoicePanel.SetActive(false);
 
             if (codeButton != null) codeButton.onClick.AddListener(OnCodeButtonClicked);
+            if (codeTabButton != null) codeTabButton.onClick.AddListener(ShowCodeTab);
+            if (attemptTabButton != null) attemptTabButton.onClick.AddListener(ShowAttemptTab);
             if (submitProjectButton != null) submitProjectButton.onClick.AddListener(OnSubmitProjectClicked);
             if (deleteAndDisconnectButton != null) deleteAndDisconnectButton.onClick.AddListener(OnDeleteAndDisconnectClicked);
             if (closeButton != null) closeButton.onClick.AddListener(CloseComputer);
+
+            if (codeDisplayText != null && string.IsNullOrWhiteSpace(codeDisplayText.text))
+            {
+                codeDisplayText.text = initialCodeDisplayText;
+            }
+
+            BindAttemptButtons();
+            ShowCodeTab();
         }
 
         private void OnEnable()
@@ -75,6 +98,8 @@ namespace DeadlineRush.UI
             EventBus.OnStatsChanged += HandleStatsChanged;
             EventBus.OnTimeChanged += HandleTimeChanged;
             EventBus.OnAttemptOpened += HandleAttemptOpened;
+            EventBus.OnClueAdded += HandleClueAdded;
+            EventBus.OnGameEventTriggered += HandleGameEventTriggered;
         }
 
         private void OnDisable()
@@ -82,17 +107,18 @@ namespace DeadlineRush.UI
             EventBus.OnStatsChanged -= HandleStatsChanged;
             EventBus.OnTimeChanged -= HandleTimeChanged;
             EventBus.OnAttemptOpened -= HandleAttemptOpened;
+            EventBus.OnClueAdded -= HandleClueAdded;
+            EventBus.OnGameEventTriggered -= HandleGameEventTriggered;
         }
 
         private void Update()
         {
             if (!IsOpen) return;
 
-            // Nếu đang trong cửa sổ lựa chọn cuối bắt buộc thì khóa phím Esc
             if (UIInputHelper.IsCancelPressed())
             {
                 UIInputHelper.ConsumeCancelThisFrame();
-                if (IsInFinalChoice)
+                if (finalChoicePanel != null && finalChoicePanel.activeSelf)
                 {
                     Debug.Log("[ComputerUI] Cannot close Computer during final choice (23:50-23:59)!");
                 }
@@ -113,14 +139,18 @@ namespace DeadlineRush.UI
 
             RefreshUI();
             CheckFinalChoiceConditions();
-            SelectAttempt(1);
+            if (!IsInFinalChoice)
+            {
+                ShowCodeTab();
+            }
 
             Debug.Log("[ComputerUI] Computer terminal opened.");
         }
 
         public void CloseComputer()
         {
-            if (IsInFinalChoice) return;
+            if (finalChoicePanel != null && finalChoicePanel.activeSelf) return;
+            if (finalChoicePanel == null && IsInFinalChoice) return;
 
             IsOpen = false;
             if (computerPanel != null) computerPanel.SetActive(false);
@@ -133,54 +163,346 @@ namespace DeadlineRush.UI
         private void RefreshUI()
         {
             var run = GameManager.Instance != null ? GameManager.Instance.CurrentRun : null;
-            int progress = run?.progress ?? 0;
+            int progress = run != null ? run.progress : 0;
 
             if (progressSlider != null) progressSlider.value = progress;
             if (progressText != null) progressText.text = $"TIẾN ĐỘ ĐỒ ÁN: {progress}%";
 
-            // Khi đạt 100%
             bool isComplete = progress >= 100;
             if (submissionSuccessfulBanner != null)
             {
                 submissionSuccessfulBanner.SetActive(isComplete);
             }
 
-            PopulateAttemptList();
+            RefreshAttemptAvailability();
         }
 
         private void CheckFinalChoiceConditions()
         {
             var run = GameManager.Instance != null ? GameManager.Instance.CurrentRun : null;
-            if (run == null) return;
-
-            // Kiểm tra điều kiện mở Final Choice lúc 23:50–23:59:
-            // minute >= 350, đủ 3 Clue cốt lõi, đã mở SecretArea
-            bool canShowFinalChoice = run.minute >= GameConfig.FinalChoiceMinuteMin &&
+            bool canShowFinalChoice = run != null &&
+                                      run.minute >= GameConfig.FinalChoiceMinuteMin &&
                                       run.CoreClueCount == 3 &&
                                       run.secretAreaOpened;
 
             IsInFinalChoice = canShowFinalChoice;
             if (finalChoicePanel != null) finalChoicePanel.SetActive(canShowFinalChoice);
-            if (normalTabPanel != null) normalTabPanel.SetActive(!canShowFinalChoice);
+            if (canShowFinalChoice)
+            {
+                _isAttemptTabSelected = false;
+            }
+
+            ApplyTabState();
         }
 
         private void HandleStatsChanged(int energy, int stress, int progress)
         {
-            if (IsOpen) RefreshUI();
+            if (!IsOpen) return;
+            RefreshUI();
+            CheckFinalChoiceConditions();
         }
 
         private void HandleTimeChanged(int minute, WorldPhase phase)
         {
-            if (IsOpen) CheckFinalChoiceConditions();
+            if (!IsOpen) return;
+            RefreshUI();
+            CheckFinalChoiceConditions();
         }
 
         private void HandleAttemptOpened(int attemptNum)
         {
             if (IsOpen)
             {
-                PopulateAttemptList();
+                RefreshAttemptAvailability();
                 SelectAttempt(attemptNum);
             }
+        }
+
+        private void HandleClueAdded(string clueId, bool isCore)
+        {
+            if (IsOpen) CheckFinalChoiceConditions();
+        }
+
+        private void HandleGameEventTriggered(string eventId)
+        {
+            if (eventId != "E06" || !CanViewAttempts()) return;
+
+            OpenComputer();
+            if (IsInFinalChoice) return;
+
+            ShowAttemptTab();
+            OnAttemptItemClicked(GameConfig.Attempt27);
+        }
+
+        private void ResolveSceneReferences()
+        {
+            if (computerPanel == null) return;
+
+            Transform root = computerPanel.transform;
+            if (normalTabPanel == null)
+            {
+                Transform tab = FindDescendant(root, "NormalTab");
+                normalTabPanel = tab != null ? tab.gameObject : null;
+            }
+
+            if (attemptTabPanel == null)
+            {
+                Transform tab = FindDescendant(root, "AttemptTab");
+                attemptTabPanel = tab != null ? tab.gameObject : null;
+            }
+
+            if (closeButton == null) closeButton = FindButton(root, "BtnCloseComp");
+            if (codeTabButton == null) codeTabButton = FindButton(root, "BtnTabCode");
+            if (attemptTabButton == null) attemptTabButton = FindButton(root, "BtnTabAttempt");
+
+            Transform codeTextTransform = FindDescendant(root, "CodeDisplayText");
+            if (codeTextTransform == null) codeTextTransform = FindDescendant(root, "ContentCode");
+            if (codeDisplayText == null && codeTextTransform != null)
+            {
+                codeDisplayText = codeTextTransform.GetComponent<TextMeshProUGUI>()
+                    ?? codeTextTransform.GetComponentInChildren<TextMeshProUGUI>(true);
+            }
+
+            if (attemptTitleText == null) attemptTitleText = FindText(root, "AttemptTitle");
+            if (attemptContentText == null) attemptContentText = FindText(root, "AttemptBody");
+
+            Transform listTransform = FindDescendant(root, "AttemptList");
+            Transform bodyTransform = FindDescendant(root, "AttemptBody");
+            if (attemptListPanel == null && listTransform != null)
+            {
+                attemptListPanel = listTransform.gameObject;
+            }
+            if (attemptBodyPanel == null && bodyTransform != null)
+            {
+                attemptBodyPanel = bodyTransform.gameObject;
+            }
+
+            if (attemptListContainer == null)
+            {
+                ScrollRect scrollRect = listTransform != null
+                    ? listTransform.GetComponent<ScrollRect>()
+                    : null;
+                attemptListContainer = scrollRect != null && scrollRect.content != null
+                    ? scrollRect.content
+                    : listTransform;
+            }
+        }
+
+        private void BindAttemptButtons()
+        {
+            if (attemptListContainer == null)
+            {
+                Debug.LogWarning("[ComputerUI] ATTEMPT list container was not found.", this);
+                return;
+            }
+
+            for (int attemptNumber = 1; attemptNumber <= GameConfig.TotalAttempts; attemptNumber++)
+            {
+                int number = attemptNumber;
+                AttemptListTextNumberer item = FindAttemptItem(number);
+
+                if (item == null && attemptListItemPrefab != null)
+                {
+                    GameObject itemObject = Instantiate(attemptListItemPrefab, attemptListContainer, false);
+                    itemObject.name = $"ATTEMPT_{number:00}";
+                    item = itemObject.GetComponent<AttemptListTextNumberer>();
+                    if (item == null) item = itemObject.AddComponent<AttemptListTextNumberer>();
+                }
+
+                if (item == null)
+                {
+                    Debug.LogWarning($"[ComputerUI] ATTEMPT_{number:00} has no list item.", this);
+                    continue;
+                }
+
+                item.SetAttempt(number, false, false);
+                Button itemButton = item.GetComponent<Button>()
+                    ?? item.GetComponentInChildren<Button>(true);
+                if (itemButton != null)
+                {
+                    EnsureAttemptButtonCanReceiveClicks(itemButton);
+                    itemButton.onClick.AddListener(() => OnAttemptItemClicked(number));
+                }
+                else
+                {
+                    Debug.LogWarning($"[ComputerUI] ATTEMPT_{number:00} has no Button component.", item);
+                }
+            }
+        }
+
+        private static void EnsureAttemptButtonCanReceiveClicks(Button button)
+        {
+            Graphic raycastGraphic = button.targetGraphic;
+            if (raycastGraphic == null)
+            {
+                raycastGraphic = button.GetComponent<Graphic>()
+                    ?? button.GetComponentInChildren<Graphic>(true);
+                button.targetGraphic = raycastGraphic;
+            }
+
+            if (raycastGraphic == null)
+            {
+                Debug.LogWarning("[ComputerUI] ATTEMPT button has no Graphic to receive pointer input.", button);
+                return;
+            }
+
+            raycastGraphic.enabled = true;
+            raycastGraphic.raycastTarget = true;
+        }
+
+        private AttemptListTextNumberer FindAttemptItem(int attemptNumber)
+        {
+            AttemptListTextNumberer[] items =
+                attemptListContainer.GetComponentsInChildren<AttemptListTextNumberer>(true);
+            foreach (AttemptListTextNumberer item in items)
+            {
+                if (item.AttemptNumber == attemptNumber) return item;
+            }
+
+            return null;
+        }
+
+        private void RefreshAttemptAvailability()
+        {
+            var memory = GameManager.Instance != null ? GameManager.Instance.Memory : null;
+
+            if (attemptListContainer != null)
+            {
+                AttemptListTextNumberer[] items =
+                    attemptListContainer.GetComponentsInChildren<AttemptListTextNumberer>(true);
+                foreach (AttemptListTextNumberer item in items)
+                {
+                    int number = item.AttemptNumber;
+                    AttemptData data = ContentDataProvider.GetAttempt(number);
+                    bool hasBeenOpened = memory != null && memory.HasUnlockedAttempt(number);
+                    item.SetAttempt(number, hasBeenOpened, data != null && data.isKeyAttempt);
+                }
+            }
+
+            bool canViewAttempts = CanViewAttempts();
+            if (!canViewAttempts && _isAttemptTabSelected)
+            {
+                _isAttemptTabSelected = false;
+            }
+
+            ApplyTabState();
+        }
+
+        private bool CanViewAttempts()
+        {
+            var run = GameManager.Instance != null ? GameManager.Instance.CurrentRun : null;
+            return run != null &&
+                   (run.progress >= GameConfig.Attempt27ProgressMin ||
+                    run.minute >= GameConfig.Attempt27MinuteMin);
+        }
+
+        private void ApplyTabState()
+        {
+            bool finalChoiceActive = finalChoicePanel != null && finalChoicePanel.activeSelf;
+            bool canViewAttempts = CanViewAttempts();
+            bool showAttemptTab = !finalChoiceActive && _isAttemptTabSelected && canViewAttempts;
+
+            if (normalTabPanel != null)
+            {
+                normalTabPanel.SetActive(!finalChoiceActive && !showAttemptTab);
+            }
+
+            if (attemptTabPanel != null)
+            {
+                attemptTabPanel.SetActive(showAttemptTab);
+            }
+
+            if (attemptListPanel != null)
+            {
+                attemptListPanel.SetActive(showAttemptTab && !_hasSelectedAttempt);
+            }
+
+            if (attemptTitleText != null)
+            {
+                attemptTitleText.gameObject.SetActive(showAttemptTab && _hasSelectedAttempt);
+            }
+
+            if (attemptBodyPanel != null)
+            {
+                attemptBodyPanel.SetActive(showAttemptTab && _hasSelectedAttempt);
+            }
+            else if (attemptContentText != null)
+            {
+                attemptContentText.gameObject.SetActive(showAttemptTab && _hasSelectedAttempt);
+            }
+
+            if (codeTabButton != null)
+            {
+                codeTabButton.gameObject.SetActive(!finalChoiceActive);
+            }
+
+            if (attemptTabButton != null)
+            {
+                attemptTabButton.gameObject.SetActive(!finalChoiceActive && canViewAttempts);
+            }
+
+            if (closeButton != null)
+            {
+                closeButton.gameObject.SetActive(!finalChoiceActive);
+            }
+        }
+
+        public void ShowCodeTab()
+        {
+            _isAttemptTabSelected = false;
+            ApplyTabState();
+        }
+
+        public void ShowAttemptTab()
+        {
+            if (!IsOpen || IsInFinalChoice || !CanViewAttempts()) return;
+
+            _isAttemptTabSelected = true;
+            _hasSelectedAttempt = false;
+            ApplyTabState();
+        }
+
+        private static Transform FindDescendant(Transform root, string objectName)
+        {
+            if (root == null) return null;
+
+            foreach (Transform child in root)
+            {
+                if (child.name == objectName) return child;
+                Transform found = FindDescendant(child, objectName);
+                if (found != null) return found;
+            }
+
+            return null;
+        }
+
+        private static Button FindButton(Transform root, string objectName)
+        {
+            Transform target = FindDescendant(root, objectName);
+            return target != null ? target.GetComponent<Button>() : null;
+        }
+
+        private static TextMeshProUGUI FindText(Transform root, string objectName)
+        {
+            Transform target = FindDescendant(root, objectName);
+            if (target == null) return null;
+
+            TextMeshProUGUI directText = target.GetComponent<TextMeshProUGUI>();
+            if (directText != null && !string.IsNullOrWhiteSpace(directText.text))
+            {
+                return directText;
+            }
+
+            TextMeshProUGUI[] childTexts = target.GetComponentsInChildren<TextMeshProUGUI>(true);
+            foreach (TextMeshProUGUI childText in childTexts)
+            {
+                if (childText.transform != target && !string.IsNullOrWhiteSpace(childText.text))
+                {
+                    return childText;
+                }
+            }
+
+            return directText ?? (childTexts.Length > 0 ? childTexts[0] : null);
         }
 
         // ─── Hành động Code Đồ án ─────────────────────────────────────────
@@ -192,7 +514,6 @@ namespace DeadlineRush.UI
             }
             else
             {
-                // Fallback: Gửi ActionCostPreview qua EventBus
                 var preview = new ActionCostPreview
                 {
                     actionId = "act_code",
@@ -213,47 +534,16 @@ namespace DeadlineRush.UI
             }
         }
 
-        // ─── Đọc các tệp ATTEMPT (1..28) ──────────────────────────────────
-        private void PopulateAttemptList()
-        {
-            if (attemptListContainer == null) return;
-
-            foreach (Transform child in attemptListContainer)
-            {
-                Destroy(child.gameObject);
-            }
-
-            var run = GameManager.Instance != null ? GameManager.Instance.CurrentRun : null;
-            var mem = GameManager.Instance != null ? GameManager.Instance.Memory : null;
-
-            for (int i = 1; i <= GameConfig.TotalAttempts; i++)
-            {
-                int num = i;
-                bool isUnlocked = mem != null && mem.HasUnlockedAttempt(num);
-                bool isOpenedInRun = run != null && run.attemptsOpenedThisRun.Contains(num);
-
-                if (attemptListItemPrefab != null)
-                {
-                    var item = Instantiate(attemptListItemPrefab, attemptListContainer);
-                    var text = item.GetComponentInChildren<TextMeshProUGUI>();
-                    var btn = item.GetComponent<Button>();
-
-                    if (text != null)
-                    {
-                        string status = isOpenedInRun ? "[ĐÃ ĐỌC]" : (isUnlocked ? "[KÝ ỨC]" : "[CHƯA MỞ]");
-                        text.text = $"ATTEMPT_{num:00} {status}";
-                    }
-
-                    if (btn != null)
-                    {
-                        btn.onClick.AddListener(() => OnAttemptItemClicked(num));
-                    }
-                }
-            }
-        }
-
         public void OnAttemptItemClicked(int attemptNum)
         {
+            if (!CanViewAttempts())
+            {
+                if (attemptTitleText != null) attemptTitleText.text = $"ATTEMPT_{attemptNum:00} [BỊ KHÓA]";
+                if (attemptContentText != null)
+                    attemptContentText.text = "Tệp ATTEMPT chỉ xuất hiện khi tiến độ đạt 70% hoặc sau 22:00.";
+                return;
+            }
+
             var run = GameManager.Instance != null ? GameManager.Instance.CurrentRun : null;
             var mem = GameManager.Instance != null ? GameManager.Instance.Memory : null;
 
@@ -279,19 +569,30 @@ namespace DeadlineRush.UI
 
         public void SelectAttempt(int attemptNum)
         {
+            if (!CanViewAttempts())
+            {
+                if (attemptTitleText != null) attemptTitleText.text = $"ATTEMPT_{attemptNum:00} [BỊ KHÓA]";
+                if (attemptContentText != null)
+                    attemptContentText.text = "Tệp ATTEMPT chỉ xuất hiện khi tiến độ đạt 70% hoặc sau 22:00.";
+                return;
+            }
+
             _currentSelectedAttempt = attemptNum;
+            _hasSelectedAttempt = true;
             var data = ContentDataProvider.GetAttempt(attemptNum);
 
             if (data != null)
             {
-                if (attemptTitleText != null) attemptTitleText.text = data.title;
-                if (attemptContentText != null) attemptContentText.text = $"{data.timestamp}\n\n{data.content}";
+                if (attemptTitleText != null) attemptTitleText.text = $"ATTEMPT_{attemptNum:00} - {data.timestamp}";
+                if (attemptContentText != null) attemptContentText.text = data.content;
             }
             else
             {
                 if (attemptTitleText != null) attemptTitleText.text = $"ATTEMPT_{attemptNum:00}";
                 if (attemptContentText != null) attemptContentText.text = "[Nội dung đang được giải mã...]";
             }
+
+            ApplyTabState();
         }
 
         // ─── Lựa chọn cuối cùng (Final Choice) ─────────────────────────────
@@ -313,7 +614,9 @@ namespace DeadlineRush.UI
             if (run == null) return;
 
             EndingType ending = EndingResolver.Resolve(run, choice);
-            CloseComputer();
+            IsOpen = false;
+            if (computerPanel != null) computerPanel.SetActive(false);
+            EventBus.RaiseUIModalStateChanged(false);
 
             if (GameManager.Instance != null)
             {

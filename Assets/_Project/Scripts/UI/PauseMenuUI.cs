@@ -80,7 +80,7 @@ namespace DeadlineRush.UI
         {
             var settings = SettingsUI.Instance != null
                 ? SettingsUI.Instance
-                : FindFirstObjectByType<SettingsUI>(FindObjectsInactive.Include);
+                : FindAnyObjectByType<SettingsUI>(FindObjectsInactive.Include);
 
             if (settings != null)
             {
