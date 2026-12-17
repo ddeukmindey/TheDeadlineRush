@@ -35,6 +35,8 @@ namespace DeadlineRush.UI
         public event Action<DialogueRow> OnDialogueStarted;
         public event Action<DialogueChoice> OnChoiceSelected;
         public event Action OnDialogueClosed;
+        private readonly Queue<(string groupId, bool mandatory)> _pendingDialogueQueue =
+            new Queue<(string groupId, bool mandatory)>();
 
         private void Awake()
         {
@@ -126,7 +128,24 @@ namespace DeadlineRush.UI
         // ─── Khởi chạy hội thoại ──────────────────────────────────────────
         private void HandleDialogueRequested(string groupId, bool mandatory)
         {
+            if (CluePopupUI.Instance != null && CluePopupUI.Instance.IsOpen)
+            {
+                _pendingDialogueQueue.Enqueue((groupId, mandatory));
+                return;
+            }
+
             StartDialogue(groupId, mandatory);
+        }
+
+        public void ShowPendingDialogue()
+        {
+            if (IsOpen || _pendingDialogueQueue.Count == 0)
+            {
+                return;
+            }
+
+            var pending = _pendingDialogueQueue.Dequeue();
+            StartDialogue(pending.groupId, pending.mandatory);
         }
 
         public void StartDialogue(string groupId, bool mandatory = false)
@@ -158,6 +177,11 @@ namespace DeadlineRush.UI
 
         public void DisplayDialogue(DialogueRow row, bool mandatory)
         {
+            if (ComputerUI.Instance != null && ComputerUI.Instance.IsOpen)
+            {
+                ComputerUI.Instance.CloseComputerForDialogue();
+            }
+
             CurrentDialogue = row;
             IsMandatory = mandatory;
             IsOpen = true;
@@ -167,7 +191,11 @@ namespace DeadlineRush.UI
             // Thông báo cho hệ thống để khóa di chuyển nhân vật
             EventBus.RaiseUIModalStateChanged(true);
 
-            if (dialoguePanel != null) dialoguePanel.SetActive(true);
+            if (dialoguePanel != null)
+            {
+                dialoguePanel.transform.SetAsLastSibling();
+                dialoguePanel.SetActive(true);
+            }
             if (speakerLabel != null) speakerLabel.text = row.speaker;
             if (contentLabel != null)
             {

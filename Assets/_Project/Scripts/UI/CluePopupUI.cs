@@ -189,12 +189,12 @@ namespace DeadlineRush.UI
             if (popupPanel != null) popupPanel.SetActive(false);
             IsOpen = false;
 
-            if (DialogueRunner.Instance != null && DialogueRunner.Instance.IsOpen)
-            {
-                DialogueRunner.Instance.CloseDialogue();
-            }
-
             UIInputHelper.RaiseModalClosedIfNoneRemaining();
+
+            if (DialogueRunner.Instance != null)
+            {
+                DialogueRunner.Instance.ShowPendingDialogue();
+            }
         }
     }
 }

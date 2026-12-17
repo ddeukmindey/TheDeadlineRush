@@ -163,6 +163,12 @@ namespace DeadlineRush.UI
             Debug.Log("[ComputerUI] Computer terminal closed.");
         }
 
+        public void CloseComputerForDialogue()
+        {
+            IsOpen = false;
+            if (computerPanel != null) computerPanel.SetActive(false);
+        }
+
         // ─── Làm mới giao diện ────────────────────────────────────────────
         private void RefreshUI()
         {
