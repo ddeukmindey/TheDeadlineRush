@@ -19,6 +19,10 @@ namespace DeadlineRush.UI
     {
         public static ActionConfirmModal Instance { get; private set; }
 
+        private static readonly Color NeutralTextColor = new Color32(45, 55, 72, 255);
+        private static readonly Color PositiveTextColor = new Color32(22, 101, 52, 255);
+        private static readonly Color NegativeTextColor = new Color32(153, 27, 27, 255);
+
         [Header("UI Panel")]
         [SerializeField] private GameObject modalPanel;
         [SerializeField] private TextMeshProUGUI actionTitleText;
@@ -93,32 +97,42 @@ namespace DeadlineRush.UI
             EventBus.RaiseUIModalStateChanged(true);
 
             if (modalPanel != null) modalPanel.SetActive(true);
+            if (modalPanel != null) modalPanel.transform.SetAsLastSibling();
 
             if (actionTitleText != null)
-                actionTitleText.text = $"XÁC NHẬN: {preview.displayName.ToUpper()}";
+                actionTitleText.text = "XÁC NHẬN";
 
             if (costTimeText != null)
-                costTimeText.text = $"⏱ Thời gian tiêu tốn: +{preview.minutes} phút";
+            {
+                costTimeText.text = $"Thời gian tiêu tốn: {preview.minutes} phút";
+                costTimeText.color = NeutralTextColor;
+            }
 
             if (costEnergyText != null)
             {
                 string sign = preview.dEnergy >= 0 ? "+" : "";
-                costEnergyText.text = $"⚡ Thể lực (Energy): {sign}{preview.dEnergy}";
-                costEnergyText.color = preview.dEnergy < 0 ? Color.red : Color.green;
+                costEnergyText.text = $"Thể lực: {sign}{preview.dEnergy}";
+                costEnergyText.color = preview.dEnergy < 0
+                    ? NegativeTextColor
+                    : preview.dEnergy > 0 ? PositiveTextColor : NeutralTextColor;
             }
 
             if (costStressText != null)
             {
                 string sign = preview.dStress >= 0 ? "+" : "";
-                costStressText.text = $"🧠 Căng thẳng (Stress): {sign}{preview.dStress}";
-                costStressText.color = preview.dStress > 0 ? Color.red : Color.green;
+                costStressText.text = $"Căng thẳng: {sign}{preview.dStress}";
+                costStressText.color = preview.dStress > 0
+                    ? NegativeTextColor
+                    : preview.dStress < 0 ? PositiveTextColor : NeutralTextColor;
             }
 
             if (costProgressText != null)
             {
                 string sign = preview.dProgress >= 0 ? "+" : "";
-                costProgressText.text = $"📊 Tiến độ đồ án: {sign}{preview.dProgress}%";
-                costProgressText.color = preview.dProgress > 0 ? Color.cyan : Color.white;
+                costProgressText.text = $"Tiến độ đồ án: {sign}{preview.dProgress}%";
+                costProgressText.color = preview.dProgress > 0
+                    ? PositiveTextColor
+                    : preview.dProgress < 0 ? NegativeTextColor : NeutralTextColor;
             }
 
             Debug.Log($"[ActionConfirmModal] Opened for action: {preview.displayName} ({preview.minutes} mins)");
@@ -129,7 +143,7 @@ namespace DeadlineRush.UI
             IsOpen = false;
             if (modalPanel != null) modalPanel.SetActive(false);
 
-            EventBus.RaiseUIModalStateChanged(false);
+            UIInputHelper.RaiseModalClosedIfNoneRemaining();
 
             var cb = _pendingConfirmCallback;
             _pendingConfirmCallback = null;
@@ -145,7 +159,7 @@ namespace DeadlineRush.UI
 
             if (modalPanel != null) modalPanel.SetActive(false);
 
-            EventBus.RaiseUIModalStateChanged(false);
+            UIInputHelper.RaiseModalClosedIfNoneRemaining();
             Debug.Log("[ActionConfirmModal] Action canceled by player.");
         }
     }

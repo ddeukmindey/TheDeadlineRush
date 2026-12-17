@@ -35,25 +35,32 @@ namespace DeadlineRush.World.Editor
 
             if (SessionState.GetBool(SessionDoneKey, false))
             {
-                EditorApplication.delayCall += AssignPlayModeStartSceneIfExists;
+                EditorApplication.delayCall += EnsureMainMenuOpenedIfUntitled;
                 return;
             }
 
             EditorApplication.delayCall += TryAutoStartOnStartup;
         }
 
-        private static void AssignPlayModeStartSceneIfExists()
+        private static void EnsureMainMenuOpenedIfUntitled()
         {
-            if (Application.isBatchMode || EditorApplication.isCompiling || EditorApplication.isUpdating)
+            if (Application.isBatchMode
+                || EditorApplication.isCompiling
+                || EditorApplication.isUpdating
+                || EditorApplication.isPlayingOrWillChangePlaymode)
             {
                 return;
             }
 
-            SceneAsset startSceneAsset = AssetDatabase.LoadAssetAtPath<SceneAsset>(MainMenuScenePath)
-                ?? AssetDatabase.LoadAssetAtPath<SceneAsset>(GameScenePath);
-            if (startSceneAsset != null)
+            if (EditorSceneManager.playModeStartScene != null)
             {
-                EditorSceneManager.playModeStartScene = startSceneAsset;
+                EditorSceneManager.playModeStartScene = null;
+            }
+
+            Scene activeScene = EditorSceneManager.GetActiveScene();
+            if (string.IsNullOrEmpty(activeScene.path) && !activeScene.isDirty && File.Exists(MainMenuScenePath))
+            {
+                EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Single);
             }
         }
 
@@ -107,6 +114,11 @@ namespace DeadlineRush.World.Editor
                 return;
             }
 
+            if (!WorldSceneBuilder.ConfirmOverwriteExistingScenes())
+            {
+                return;
+            }
+
             EnsureBuiltAndOpened(forceRebuild: true);
 
             if (!EditorApplication.isPlayingOrWillChangePlaymode)
@@ -151,20 +163,15 @@ namespace DeadlineRush.World.Editor
 
             EnsureScenesInBuildSettings();
 
-            SceneAsset startSceneAsset = AssetDatabase.LoadAssetAtPath<SceneAsset>(MainMenuScenePath)
-                ?? AssetDatabase.LoadAssetAtPath<SceneAsset>(GameScenePath);
-            if (startSceneAsset != null)
+            if (EditorSceneManager.playModeStartScene != null)
             {
-                EditorSceneManager.playModeStartScene = startSceneAsset;
+                EditorSceneManager.playModeStartScene = null;
             }
 
             Scene activeScene = EditorSceneManager.GetActiveScene();
-            if (!string.Equals(activeScene.path, MainMenuScenePath, StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrEmpty(activeScene.path) && !activeScene.isDirty && File.Exists(MainMenuScenePath))
             {
-                if (!activeScene.isDirty || EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
-                {
-                    EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Single);
-                }
+                EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Single);
             }
         }
 
