@@ -3,7 +3,6 @@
 // Tách biệt hoàn toàn với JournalUI. Đọc từ MemoryData.unlockedAttempts (giữ nguyên khi New Game)
 // ============================================================================
 
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -36,7 +35,6 @@ namespace DeadlineRush.UI
 
         public bool IsOpen { get; private set; }
         private int _selectedAttemptNum = 1;
-        private Button _openButton;
         private const string AttemptPreferencePrefix = "Unlocked_ATTEMPT_";
 
         private void Awake()
@@ -48,11 +46,9 @@ namespace DeadlineRush.UI
             }
             Instance = this;
 
-            ResolveOpenButton();
             BindAttemptFolderItems();
 
             if (memoryPanel != null) memoryPanel.SetActive(false);
-            if (_openButton != null) _openButton.onClick.AddListener(ToggleMemory);
             if (closeButton != null)
             {
                 EnsureButtonCanReceiveClicks(closeButton);
@@ -184,7 +180,7 @@ namespace DeadlineRush.UI
                 TextMeshProUGUI label = item.GetComponentInChildren<TextMeshProUGUI>(true);
                 if (label != null)
                 {
-                    label.color = isUnlocked ? Color.white : new Color(0.42f, 0.42f, 0.42f, 1f);
+                    label.color = Color.black;
                     label.raycastTarget = false;
                 }
             }
@@ -223,17 +219,6 @@ namespace DeadlineRush.UI
                 if (selectedAttemptTimestampText != null)
                     selectedAttemptTimestampText.text = "Ghi nhận lúc: [KHÔNG XÁC ĐỊNH]";
                 if (selectedAttemptContentText != null) selectedAttemptContentText.text = "[Dữ liệu tệp tin đang được phục hồi...]";
-            }
-        }
-
-        private void ResolveOpenButton()
-        {
-            foreach (Button button in GetComponentsInChildren<Button>(true))
-            {
-                if (!button.gameObject.name.Equals("BtnMemory", StringComparison.OrdinalIgnoreCase)) continue;
-
-                _openButton = button;
-                break;
             }
         }
 

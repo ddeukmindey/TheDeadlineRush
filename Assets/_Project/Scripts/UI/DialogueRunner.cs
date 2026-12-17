@@ -237,6 +237,12 @@ namespace DeadlineRush.UI
                 }
 
                 OnChoiceSelected?.Invoke(chosen);
+
+                if (!string.IsNullOrWhiteSpace(chosen.nextGroupId))
+                {
+                    StartDialogue(chosen.nextGroupId, IsMandatory);
+                    return;
+                }
             }
 
             CloseDialogue();

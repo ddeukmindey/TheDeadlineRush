@@ -125,7 +125,8 @@ namespace DeadlineRush.UI
                 || (ActionConfirmModal.Instance != null && ActionConfirmModal.Instance.IsOpen)
                 || (PasscodeKeypadUI.Instance != null && PasscodeKeypadUI.Instance.IsOpen)
                 || (JournalUI.Instance != null && JournalUI.Instance.IsOpen)
-                || (MemoryUI.Instance != null && MemoryUI.Instance.IsOpen);
+                || (MemoryUI.Instance != null && MemoryUI.Instance.IsOpen)
+                || (CluePopupUI.Instance != null && CluePopupUI.Instance.IsOpen);
         }
     }
 }
