@@ -116,7 +116,11 @@ namespace DeadlineRush.UI
             _openedUnscaledTime = Time.unscaledTime;
             EventBus.RaiseUIModalStateChanged(true);
 
-            if (popupPanel != null) popupPanel.SetActive(true);
+            if (popupPanel != null)
+            {
+                popupPanel.transform.SetAsLastSibling();
+                popupPanel.SetActive(true);
+            }
 
             if (clueTypeText != null)
             {
@@ -184,7 +188,13 @@ namespace DeadlineRush.UI
 
             if (popupPanel != null) popupPanel.SetActive(false);
             IsOpen = false;
-            EventBus.RaiseUIModalStateChanged(false);
+
+            if (DialogueRunner.Instance != null && DialogueRunner.Instance.IsOpen)
+            {
+                DialogueRunner.Instance.CloseDialogue();
+            }
+
+            UIInputHelper.RaiseModalClosedIfNoneRemaining();
         }
     }
 }
