@@ -5,6 +5,7 @@
 
 using UnityEngine;
 using UnityEngine.InputSystem;
+using DeadlineRush.Core;
 
 namespace DeadlineRush.UI
 {
@@ -127,6 +128,16 @@ namespace DeadlineRush.UI
                 || (JournalUI.Instance != null && JournalUI.Instance.IsOpen)
                 || (MemoryUI.Instance != null && MemoryUI.Instance.IsOpen)
                 || (CluePopupUI.Instance != null && CluePopupUI.Instance.IsOpen);
+        }
+
+        /// <summary>Chỉ phát sự kiện đóng Modal khi không còn Modal hoặc PauseMenu nào khác đang mở.</summary>
+        public static void RaiseModalClosedIfNoneRemaining()
+        {
+            bool pauseOpen = PauseMenuUI.Instance != null && PauseMenuUI.Instance.IsOpen;
+            if (!pauseOpen && !IsAnyGameplayModalOpen())
+            {
+                EventBus.RaiseUIModalStateChanged(false);
+            }
         }
     }
 }

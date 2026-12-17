@@ -40,11 +40,13 @@ namespace DeadlineRush.Core
         private void OnEnable()
         {
             EventBus.OnGameEnded += HandleGameEnded;
+            EventBus.OnAttemptOpened += HandleAttemptOpened;
         }
 
         private void OnDisable()
         {
             EventBus.OnGameEnded -= HandleGameEnded;
+            EventBus.OnAttemptOpened -= HandleAttemptOpened;
         }
 
         // ─── Public API ──────────────────────────────────────────────────
@@ -111,6 +113,17 @@ namespace DeadlineRush.Core
             // Lưu MemoryData
             SaveService.Save(Memory);
             Debug.Log($"[GameManager] Handled ending event: {endingType}");
+        }
+
+        private void HandleAttemptOpened(int attemptNum)
+        {
+            if (Memory == null)
+            {
+                Memory = SaveService.Load();
+            }
+
+            Memory.AddUnlockedAttempt(attemptNum);
+            SaveService.Save(Memory);
         }
     }
 }

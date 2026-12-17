@@ -6,7 +6,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
 using TMPro;
 using DeadlineRush.Core;
 
@@ -31,10 +30,13 @@ namespace DeadlineRush.UI
         public bool IsMandatory { get; private set; }
         public DialogueRow CurrentDialogue { get; private set; }
         public int SelectedChoiceIndex { get; private set; }
+        private int _openedFrame = -1;
 
         public event Action<DialogueRow> OnDialogueStarted;
         public event Action<DialogueChoice> OnChoiceSelected;
         public event Action OnDialogueClosed;
+        private readonly Queue<(string groupId, bool mandatory)> _pendingDialogueQueue =
+            new Queue<(string groupId, bool mandatory)>();
 
         private void Awake()
         {
@@ -61,13 +63,10 @@ namespace DeadlineRush.UI
             EventBus.OnDialogueRequested -= HandleDialogueRequested;
         }
 
-        private float _openedUnscaledTime;
-        private const float InputGraceSeconds = 0.15f;
-
         private void Update()
         {
             if (!IsOpen) return;
-            if (Time.unscaledTime - _openedUnscaledTime < InputGraceSeconds) return;
+            if (Time.frameCount == _openedFrame) return;
 
             HandleInput();
         }
@@ -129,7 +128,24 @@ namespace DeadlineRush.UI
         // ─── Khởi chạy hội thoại ──────────────────────────────────────────
         private void HandleDialogueRequested(string groupId, bool mandatory)
         {
+            if (CluePopupUI.Instance != null && CluePopupUI.Instance.IsOpen)
+            {
+                _pendingDialogueQueue.Enqueue((groupId, mandatory));
+                return;
+            }
+
             StartDialogue(groupId, mandatory);
+        }
+
+        public void ShowPendingDialogue()
+        {
+            if (IsOpen || _pendingDialogueQueue.Count == 0)
+            {
+                return;
+            }
+
+            var pending = _pendingDialogueQueue.Dequeue();
+            StartDialogue(pending.groupId, pending.mandatory);
         }
 
         public void StartDialogue(string groupId, bool mandatory = false)
@@ -161,16 +177,25 @@ namespace DeadlineRush.UI
 
         public void DisplayDialogue(DialogueRow row, bool mandatory)
         {
+            if (ComputerUI.Instance != null && ComputerUI.Instance.IsOpen)
+            {
+                ComputerUI.Instance.CloseComputerForDialogue();
+            }
+
             CurrentDialogue = row;
             IsMandatory = mandatory;
             IsOpen = true;
-            _openedUnscaledTime = Time.unscaledTime;
+            _openedFrame = Time.frameCount;
             SelectedChoiceIndex = 0;
 
             // Thông báo cho hệ thống để khóa di chuyển nhân vật
             EventBus.RaiseUIModalStateChanged(true);
 
-            if (dialoguePanel != null) dialoguePanel.SetActive(true);
+            if (dialoguePanel != null)
+            {
+                dialoguePanel.transform.SetAsLastSibling();
+                dialoguePanel.SetActive(true);
+            }
             if (speakerLabel != null) speakerLabel.text = row.speaker;
             if (contentLabel != null)
             {
@@ -201,7 +226,6 @@ namespace DeadlineRush.UI
                 var choice = CurrentDialogue.choices[i];
                 if (choiceItemPrefab != null)
                 {
-                    int idx = i;
                     var go = Instantiate(choiceItemPrefab, choicesContainer);
                     var text = go.GetComponentInChildren<TextMeshProUGUI>();
                     if (text != null)
@@ -211,10 +235,11 @@ namespace DeadlineRush.UI
                         text.color = (i == SelectedChoiceIndex) ? Color.yellow : Color.white;
                     }
 
-                    var btn = go.GetComponent<Button>();
+                    var btn = go.GetComponent<UnityEngine.UI.Button>();
                     if (btn != null)
                     {
-                        btn.onClick.AddListener(() => ConfirmSelection(idx));
+                        int choiceIndex = i;
+                        btn.onClick.AddListener(() => ConfirmSelection(choiceIndex));
                     }
                 }
             }
@@ -245,7 +270,7 @@ namespace DeadlineRush.UI
 
                 OnChoiceSelected?.Invoke(chosen);
 
-                if (!string.IsNullOrEmpty(chosen.nextGroupId))
+                if (!string.IsNullOrWhiteSpace(chosen.nextGroupId))
                 {
                     StartDialogue(chosen.nextGroupId, IsMandatory);
                     return;

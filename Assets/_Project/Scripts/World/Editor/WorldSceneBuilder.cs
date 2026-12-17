@@ -31,6 +31,28 @@ namespace DeadlineRush.World.Editor
         private const string AtmosphereRigPath = "Assets/_Project/Art/Prefabs/AtmosphereRig.prefab";
 
         [MenuItem("Deadline Rush/Agent C/Build World Prefabs & Game Scene")]
+        private static void BuildAllFromMenu()
+        {
+            if (!ConfirmOverwriteExistingScenes()) return;
+            BuildAll();
+        }
+
+        public static bool ConfirmOverwriteExistingScenes()
+        {
+            if (Application.isBatchMode) return true;
+
+            bool hasExistingScene = File.Exists(MainMenuScenePath) || File.Exists(GameScenePath);
+            if (!hasExistingScene) return true;
+
+            return EditorUtility.DisplayDialog(
+                "Dựng lại scene?",
+                "Thao tác này sẽ GHI ĐÈ MainMenu.unity và Game.unity bằng UI mặc định.\n" +
+                "Mọi giao diện pixel-art đã ghép (Main Menu, Memory, Dialogue, Computer, Phone...) sẽ bị mất.\n\n" +
+                "Bạn có chắc chắn muốn ghi đè không?",
+                "Ghi đè",
+                "Hủy");
+        }
+
         public static void BuildAll()
         {
             EnsureFolder("Assets/_Project/Prefabs");
