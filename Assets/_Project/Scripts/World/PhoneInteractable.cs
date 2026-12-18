@@ -11,7 +11,18 @@ namespace DeadlineRush.World
     /// </summary>
     public class PhoneInteractable : Interactable
     {
-        public override string PromptText => "E — Kiểm tra điện thoại";
+        public override string PromptText
+        {
+            get
+            {
+                RunState run = CurrentRun;
+                if (run != null && run.flags.Contains("flag_phone_alert_red"))
+                {
+                    return "<color=#FF3B30>E — Kiểm tra điện thoại (Có thông báo!)</color>";
+                }
+                return "E — Kiểm tra điện thoại";
+            }
+        }
 
         public override bool CanInteract(RunState state)
         {
@@ -21,6 +32,11 @@ namespace DeadlineRush.World
         public override void Interact()
         {
             RunState run = CurrentRun;
+            if (run != null)
+            {
+                run.flags.Remove("flag_phone_alert_red");
+                run.flags.Remove("flag_must_check_phone");
+            }
             if (run != null && run.firedEvents.Contains("E02"))
             {
                 bool hasChosen = run.flags.Contains(PhoneUI.FlagDelete)

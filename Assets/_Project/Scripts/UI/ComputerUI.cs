@@ -191,9 +191,8 @@ namespace DeadlineRush.UI
         {
             var run = GameManager.Instance != null ? GameManager.Instance.CurrentRun : null;
             bool canShowFinalChoice = run != null &&
-                                      run.minute >= GameConfig.FinalChoiceMinuteMin &&
                                       run.CoreClueCount == 3 &&
-                                      run.secretAreaOpened;
+                                      (run.progress >= 100 || (run.minute >= GameConfig.FinalChoiceMinuteMin && run.secretAreaOpened));
 
             IsInFinalChoice = canShowFinalChoice;
             if (finalChoicePanel != null) finalChoicePanel.SetActive(canShowFinalChoice);
@@ -210,6 +209,25 @@ namespace DeadlineRush.UI
             if (!IsOpen) return;
             RefreshUI();
             CheckFinalChoiceConditions();
+
+            var run = GameManager.Instance != null ? GameManager.Instance.CurrentRun : null;
+            if (run != null && progress >= 60 && !run.flags.Contains("flag_60pct_phone_alert"))
+            {
+                run.flags.Add("flag_60pct_phone_alert");
+                run.flags.Add("flag_phone_alert_red");
+
+                if (run.currentArea == AreaId.Dorm)
+                {
+                    CloseComputer();
+                    EventBus.RaiseDialogueRequested("dlg_60pct_dorm", false);
+                }
+                else if (run.currentArea == AreaId.Lab)
+                {
+                    run.flags.Add("flag_must_check_phone");
+                    CloseComputer();
+                    EventBus.RaiseDialogueRequested("dlg_60pct_lab", false);
+                }
+            }
         }
 
         private void HandleTimeChanged(int minute, WorldPhase phase)
@@ -536,6 +554,14 @@ namespace DeadlineRush.UI
         // ─── Hành động Code Đồ án ─────────────────────────────────────────
         public void OnCodeButtonClicked()
         {
+            var run = GameManager.Instance != null ? GameManager.Instance.CurrentRun : null;
+            if (run != null && run.flags.Contains("flag_must_check_phone"))
+            {
+                CloseComputer();
+                EventBus.RaiseDialogueRequested("dlg_60pct_lab", false);
+                return;
+            }
+
             if (codeActionDef != null && ActionSystem.Instance != null)
             {
                 ActionSystem.Instance.RequestPerform(codeActionDef);

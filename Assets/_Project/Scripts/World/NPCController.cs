@@ -93,6 +93,8 @@ namespace DeadlineRush.World
                 return;
             }
 
+            EventBus.RaiseDialogueRequested(dialogueGroupId, false);
+
             RunState run = CurrentRun;
             if (run != null)
             {
@@ -107,8 +109,6 @@ namespace DeadlineRush.World
                     StatsSystem.ApplyDelta(run, 0, -2, 0);
                 }
             }
-
-            EventBus.RaiseDialogueRequested(dialogueGroupId, false);
         }
 
         private void HandleTimeChanged(int minute, WorldPhase phase)

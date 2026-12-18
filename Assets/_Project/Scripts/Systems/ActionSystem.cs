@@ -54,7 +54,10 @@ namespace DeadlineRush.Systems
 
             // Kiểm tra khu vực
             if (def.requiresArea && _state.currentArea != def.requiredArea)
-                return false;
+            {
+                if (!(def.actionId == "act_code" && (_state.currentArea == AreaId.Dorm || _state.currentArea == AreaId.Lab)))
+                    return false;
+            }
 
             // Kiểm tra các điều kiện bổ sung
             if (def.conditions != null)
