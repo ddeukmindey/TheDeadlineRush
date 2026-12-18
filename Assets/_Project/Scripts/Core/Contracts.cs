@@ -118,6 +118,7 @@ namespace DeadlineRush.Core
     /// </summary>
     public static class EventBus
     {
+        public static bool IsDialogueOpen { get; set; }
         // ─── Sự kiện thời gian & chỉ số ───────────────────────────────────
         public static event Action<int, WorldPhase> OnTimeChanged;                // (minute, currentPhase)
         public static event Action<int, int, int> OnStatsChanged;                 // (energy, stress, progress)

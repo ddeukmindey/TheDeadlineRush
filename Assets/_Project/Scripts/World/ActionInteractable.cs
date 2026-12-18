@@ -16,6 +16,11 @@ namespace DeadlineRush.World
 
         public override bool CanInteract(RunState state)
         {
+            if (EventBus.IsDialogueOpen)
+            {
+                return false;
+            }
+
             ActionDefinition def = ResolveAction();
             if (def == null)
             {
@@ -32,6 +37,11 @@ namespace DeadlineRush.World
 
         public override void Interact()
         {
+            if (EventBus.IsDialogueOpen)
+            {
+                return;
+            }
+
             ActionDefinition def = ResolveAction();
             if (def == null)
             {

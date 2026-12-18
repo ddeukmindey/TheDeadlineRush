@@ -78,6 +78,12 @@ namespace DeadlineRush.Systems
         /// </summary>
         public void RequestPerform(ActionDefinition def)
         {
+            if (EventBus.IsDialogueOpen)
+            {
+                Debug.Log("[ActionSystem] Cannot perform action while dialogue is open.");
+                return;
+            }
+
             // Bước 1: Kiểm tra CanPerform
             if (!CanPerform(def))
             {

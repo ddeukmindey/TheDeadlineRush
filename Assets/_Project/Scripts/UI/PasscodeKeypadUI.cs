@@ -160,6 +160,21 @@ namespace DeadlineRush.UI
 
         public void SubmitPasscode()
         {
+            var run = GameManager.Instance != null ? GameManager.Instance.CurrentRun : null;
+            if (run == null || run.cluesThisRun == null || !run.cluesThisRun.Contains(Systems.ClueSystem.CluePasscode))
+            {
+                if (statusMessageText != null)
+                {
+                    statusMessageText.text = "CHƯA TÌM THẤY MẬT MÃ TRONG THƯ VIỆN!";
+                    statusMessageText.color = Color.red;
+                }
+
+                ClearInput();
+                OnPasscodeFailed?.Invoke();
+                Debug.LogWarning("[PasscodeKeypadUI] Cannot unlock: clue_core_passcode not discovered yet.");
+                return;
+            }
+
             if (CurrentInput == GameConfig.Passcode) // "2728"
             {
                 if (statusMessageText != null)
@@ -169,11 +184,7 @@ namespace DeadlineRush.UI
                 }
 
                 // Cập nhật trạng thái mở cửa vào RunState
-                var run = GameManager.Instance != null ? GameManager.Instance.CurrentRun : null;
-                if (run != null)
-                {
-                    run.secretAreaOpened = true;
-                }
+                run.secretAreaOpened = true;
 
                 EventBus.RaiseGameEventTriggered("E09");
                 OnPasscodeSuccess?.Invoke();

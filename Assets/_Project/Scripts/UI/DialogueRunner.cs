@@ -185,6 +185,7 @@ namespace DeadlineRush.UI
             CurrentDialogue = row;
             IsMandatory = mandatory;
             IsOpen = true;
+            EventBus.IsDialogueOpen = true;
             _openedFrame = Time.frameCount;
             SelectedChoiceIndex = 0;
 
@@ -283,6 +284,7 @@ namespace DeadlineRush.UI
         public void CloseDialogue()
         {
             IsOpen = false;
+            EventBus.IsDialogueOpen = false;
             CurrentDialogue = null;
             SelectedChoiceIndex = 0;
 
